@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { branding } from "./jm-branding.mjs";
 import { createHash } from "node:crypto";
 import { constants, createReadStream, createWriteStream } from "node:fs";
 import {
@@ -143,7 +144,7 @@ if [ "$cap_host_libva" = 0 ]; then
 fi
 unset cap_original_directory cap_directory cap_host_libva
 cd "$cap_appdir/usr" || exit 1
-exec "$cap_appdir/usr/bin/Cap" "$@"
+exec "$cap_appdir/usr/bin/${branding.BINARY_NAME}" "$@"
 `;
 
 const libvaPattern = /^libva(?:-drm)?\.so\.2(?:\..+)?$/;
@@ -264,6 +265,22 @@ export function withStartupNotify(entry) {
 		/^\[Desktop Entry\]\n/m,
 		"[Desktop Entry]\nStartupNotify=true\n",
 	);
+}
+
+// Tauri names the desktop entry after productName ("JM Capture.desktop"); the
+// desktop ID the app announces is the binary name, which has no spaces.
+export async function renameBrandedDesktopEntries(root, directories) {
+	const renamed = [];
+	for (const directory of directories) {
+		const from = path.join(directory, `${branding.APP_NAME}.desktop`);
+		const to = path.join(directory, `${branding.BINARY_NAME}.desktop`);
+		if (from === to) continue;
+		const stats = await lstat(path.join(root, from)).catch(() => null);
+		if (!stats?.isFile()) continue;
+		await rename(path.join(root, from), path.join(root, to));
+		renamed.push({ from, to });
+	}
+	return renamed;
 }
 
 export async function notifyStartupInDesktopEntries(root, entries) {
@@ -659,9 +676,10 @@ export async function finalizeLinuxAppImage(
 			await isolateBundledLibva(appDir, {
 				replacement: await fallbackLibvaDirectory(work, { env: tools, run }),
 			});
+			await renameBrandedDesktopEntries(appDir, [".", "usr/share/applications"]);
 			await notifyStartupInDesktopEntries(appDir, [
-				"Cap.desktop",
-				"usr/share/applications/Cap.desktop",
+				`${branding.BINARY_NAME}.desktop`,
+				`usr/share/applications/${branding.BINARY_NAME}.desktop`,
 			]);
 		}
 		await relativizeDirIcon(appDir);

@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { branding } from "./jm-branding.mjs";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import path from "node:path";
@@ -26,7 +27,9 @@ export function targetPlatform(target) {
 }
 
 export function mainBinaryName(target) {
-	return targetPlatform(target) === "win32" ? "Cap.exe" : "Cap";
+	return targetPlatform(target) === "win32"
+		? `${branding.BINARY_NAME}.exe`
+		: branding.BINARY_NAME;
 }
 
 export function gpuiBinaryPath(target, profile = "release") {
