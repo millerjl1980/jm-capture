@@ -110,7 +110,7 @@ jobs:
           ./node_modules/.bin/tauri signer generate --ci -w "$RUNNER_TEMP/updater.key" -p ""
           {
             echo "TAURI_SIGNING_PRIVATE_KEY<<KEY_EOF"
-            cat "$RUNNER_TEMP/updater.key"
+            printf "%s\n" "$(cat "$RUNNER_TEMP/updater.key")"
             echo "KEY_EOF"
             echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD="
           } >> "$GITHUB_ENV"
