@@ -424,7 +424,57 @@ pub fn clean_capture_stop_message(cx: &App) -> String {
     if let Some(stop) = cx.try_global::<WaylandStop>() {
         return stop.label.clone();
     }
-    tr::dialog::capture::shortcut_hint("Ctrl+Shift+F9")
+    format!(
+        "{} Change it under Settings → Shortcuts → Stop recording.",
+        tr::dialog::capture::shortcut_hint(clean_capture_stop_hotkey().1)
+    )
+}
+
+/// The X11 start/stop key for recordings that hide every app window: the
+/// user's "Stop recording" shortcut from Settings → Shortcuts when one is set
+/// (so a keyboard whose F-keys are media keys can pick something else), else
+/// upstream's Ctrl+Shift+F9.
+#[cfg(target_os = "linux")]
+fn clean_capture_stop_hotkey() -> (HotKey, String) {
+    let fallback = (
+        HotKey::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::F9),
+        "Ctrl+Shift+F9".to_string(),
+    );
+    let stored = store::hotkeys_raw();
+    let Some(value) = stored.get("stopRecording") else {
+        return fallback;
+    };
+    match (
+        stored_binding("stopRecording", value),
+        store::hotkey_from_value(value),
+    ) {
+        (Some((HotkeyAction::StopRecording, key)), Some(binding)) => (key, hotkey_label(&binding)),
+        _ => fallback,
+    }
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn hotkey_label(binding: &store::Hotkey) -> String {
+    let mut parts = Vec::new();
+    if binding.ctrl {
+        parts.push("Ctrl".to_string());
+    }
+    if binding.shift {
+        parts.push("Shift".to_string());
+    }
+    if binding.alt {
+        parts.push("Alt".to_string());
+    }
+    if binding.meta {
+        parts.push("Super".to_string());
+    }
+    let key = binding.code.as_str();
+    let key = key
+        .strip_prefix("Key")
+        .or_else(|| key.strip_prefix("Digit"))
+        .unwrap_or(key);
+    parts.push(key.to_string());
+    parts.join("+")
 }
 
 #[cfg(target_os = "linux")]
@@ -784,7 +834,8 @@ pub fn reserve_clean_capture_stop(
     if hotkeys.capture_stop.is_some() {
         anyhow::bail!("A recording shortcut is already reserved.");
     }
-    let key = HotKey::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::F9);
+    let (key, label) = clean_capture_stop_hotkey();
+    let hotkeys = cx.global_mut::<Hotkeys>();
     let mut actions = actions_for(&hotkeys.bindings, key.id());
     actions.extend(unregistered_scoped_actions(
         &store::hotkeys_raw(),
@@ -800,7 +851,7 @@ pub fn reserve_clean_capture_stop(
             .and_then(|manager| manager.register(key).map_err(|error| error.to_string()));
         if let Err(error) = registered {
             hotkeys.release_idle_manager();
-            anyhow::bail!("Ctrl+Shift+F9 is unavailable: {error}. Recording has not started.");
+            anyhow::bail!("{label} is unavailable: {error}. Recording has not started.");
         }
     }
     hotkeys.capture_stop = Some(key);

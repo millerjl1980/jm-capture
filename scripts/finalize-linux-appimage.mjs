@@ -1,5 +1,4 @@
 import { spawnSync } from "node:child_process";
-import { branding } from "./jm-branding.mjs";
 import { createHash } from "node:crypto";
 import { constants, createReadStream, createWriteStream } from "node:fs";
 import {
@@ -25,6 +24,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { branding } from "./jm-branding.mjs";
 
 const gpuiDirectory = fileURLToPath(
 	new URL("../apps/desktop-gpui/", import.meta.url),
@@ -676,7 +676,10 @@ export async function finalizeLinuxAppImage(
 			await isolateBundledLibva(appDir, {
 				replacement: await fallbackLibvaDirectory(work, { env: tools, run }),
 			});
-			await renameBrandedDesktopEntries(appDir, [".", "usr/share/applications"]);
+			await renameBrandedDesktopEntries(appDir, [
+				".",
+				"usr/share/applications",
+			]);
 			await notifyStartupInDesktopEntries(appDir, [
 				`${branding.BINARY_NAME}.desktop`,
 				`usr/share/applications/${branding.BINARY_NAME}.desktop`,

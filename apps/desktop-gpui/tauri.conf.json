@@ -12,9 +12,7 @@
 		},
 		"deep-link": {
 			"desktop": {
-				"schemes": [
-					"jm-capture"
-				]
+				"schemes": ["jm-capture"]
 			}
 		}
 	},
@@ -24,10 +22,7 @@
 		"targets": "all",
 		"category": "Video",
 		"longDescription": "Screen recorder for Justin's videos. A modified fork of Cap (AGPLv3).",
-		"externalBin": [
-			"binaries/cap-muxer",
-			"binaries/cap-cli"
-		],
+		"externalBin": ["binaries/cap-muxer", "binaries/cap-cli"],
 		"icon": [
 			"icons/32x32.png",
 			"icons/128x128.png",
@@ -48,9 +43,7 @@
 		},
 		"fileAssociations": [
 			{
-				"ext": [
-					"cap"
-				],
+				"ext": ["cap"],
 				"name": "JM Capture Project",
 				"mimeType": "application/x-cap-project",
 				"role": "Editor"
@@ -59,9 +52,7 @@
 		"macOS": {
 			"minimumSystemVersion": "12.3",
 			"entitlements": "packaging/macos/Entitlements.plist",
-			"frameworks": [
-				"../../target/native-deps/Spacedrive.framework"
-			],
+			"frameworks": ["../../target/native-deps/Spacedrive.framework"],
 			"files": {
 				"Resources/en.lproj/InfoPlist.strings": "macos/en.lproj/InfoPlist.strings",
 				"Resources/zh-Hans.lproj/InfoPlist.strings": "macos/zh-Hans.lproj/InfoPlist.strings",
@@ -113,9 +104,7 @@
 					"libegl1",
 					"libvulkan1"
 				],
-				"conflicts": [
-					"cap"
-				]
+				"conflicts": ["cap"]
 			}
 		},
 		"shortDescription": "JM Capture",

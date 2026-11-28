@@ -13,7 +13,6 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { branding } from "./jm-branding.mjs";
 import {
 	notifyStartupInDesktopEntries,
 	renameBrandedDesktopEntries,
@@ -21,6 +20,7 @@ import {
 	signUpdaterArtifact,
 	withoutUpdaterSecrets,
 } from "./finalize-linux-appimage.mjs";
+import { branding } from "./jm-branding.mjs";
 
 const DESKTOP_ENTRY = `usr/share/applications/${branding.BINARY_NAME}.desktop`;
 
@@ -352,7 +352,8 @@ export async function finalizeGpuiDeb(
 		const md5sums = path.join(root, "DEBIAN", "md5sums");
 		if (renamed.length > 0 && (await stat(md5sums).catch(() => null))) {
 			let sums = await readFile(md5sums, "utf8");
-			for (const { from, to } of renamed) sums = sums.replace(`  ${from}\n`, `  ${to}\n`);
+			for (const { from, to } of renamed)
+				sums = sums.replace(`  ${from}\n`, `  ${to}\n`);
 			await writeFile(md5sums, sums);
 		}
 		if (notified.length > 0 && (await stat(md5sums).catch(() => null))) {

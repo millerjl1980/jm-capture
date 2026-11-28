@@ -146,6 +146,7 @@ impl Mode {
 
     pub fn from_slug(slug: &str) -> Option<Self> {
         match slug {
+            "instant" if !crate::jm_fork::CLOUD => Some(Self::Studio),
             "instant" => Some(Self::Instant),
             "studio" => Some(Self::Studio),
             "screenshot" => Some(Self::Screenshot),
@@ -159,7 +160,11 @@ impl Mode {
         crate::store::recording_mode_slug()
             .as_deref()
             .and_then(Self::from_slug)
-            .unwrap_or(Self::Instant)
+            .unwrap_or(if crate::jm_fork::CLOUD {
+                Self::Instant
+            } else {
+                Self::Studio
+            })
     }
 
     /// The mode a "Record …" shortcut or tray item records in: this one, or
@@ -2242,6 +2247,11 @@ impl MainWindow {
     /// select window all land here, so there is one place a mode change
     /// happens.
     pub fn set_mode(&mut self, mode: Mode, cx: &mut Context<Self>) {
+        let mode = if mode == Mode::Instant && !crate::jm_fork::CLOUD {
+            Mode::Studio
+        } else {
+            mode
+        };
         self.clear_mode_hover();
         cx.notify();
         if self.is_preparing_recording()
@@ -6937,6 +6947,7 @@ impl MainWindow {
             [Mode::Instant, Mode::Studio, Mode::Screenshot]
                 .into_iter()
                 .enumerate()
+                .filter(|(_, mode)| crate::jm_fork::CLOUD || *mode != Mode::Instant)
                 .map(|(index, mode)| {
                     let selected = mode == effective_mode;
                     let hover_border: Hsla = if theme.is_dark() {
@@ -7564,7 +7575,9 @@ impl MainWindow {
             .p(px(3.))
             .rounded_full()
             .bg(glass_tint(theme, 0.06, 0.09))
-            .child(button(Mode::Instant, "mode-instant", 0))
+            .when(crate::jm_fork::CLOUD, |row| {
+                row.child(button(Mode::Instant, "mode-instant", 0))
+            })
             .child(button(Mode::Studio, "mode-studio", 1))
             .child(button(Mode::Screenshot, "mode-screenshot", 2))
             // `absolute -left-1.5 -top-2 p-1 rounded-full bg-gray-5`, hanging

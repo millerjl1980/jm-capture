@@ -61,7 +61,10 @@ mod tests {
     #[test]
     fn rebrand_replaces_only_the_product_name() {
         assert_eq!(rebrand("Quit Cap"), format!("Quit {APP_NAME}"));
-        assert_eq!(rebrand("Cap v{version}"), format!("{APP_NAME} v{{version}}"));
+        assert_eq!(
+            rebrand("Cap v{version}"),
+            format!("{APP_NAME} v{{version}}")
+        );
         assert_eq!(rebrand("Cap's windows"), format!("{APP_NAME}'s windows"));
         assert_eq!(rebrand("Your Caps"), "Your Caps");
         assert_eq!(rebrand("Capture"), "Capture");

@@ -206,14 +206,26 @@ pub fn init(cx: &mut App) {
         app_windows::open_settings(crate::settings_window::Page::Changelog, cx)
     });
     cx.on_action(|_: &HelpDashboard, cx: &mut App| {
-        cx.open_url(&format!("{}/dashboard", crate::auth::server_url()));
+        if crate::jm_fork::CLOUD {
+            cx.open_url(&format!("{}/dashboard", crate::auth::server_url()));
+        } else {
+            cx.open_url(jm_branding::REPO_URL);
+        }
     });
-    cx.on_action(|_: &HelpDocs, cx: &mut App| cx.open_url("https://cap.so/docs"));
-    cx.on_action(|_: &HelpFaq, cx: &mut App| cx.open_url("https://cap.so/faq"));
-    cx.on_action(|_: &HelpSelfHosting, cx: &mut App| cx.open_url("https://cap.so/self-hosting"));
-    cx.on_action(|_: &HelpCenter, cx: &mut App| cx.open_url("https://help.cap.so/"));
-    cx.on_action(|_: &HelpStatus, cx: &mut App| cx.open_url("https://cap.openstatus.dev/"));
-    cx.on_action(|_: &HelpDiscord, cx: &mut App| cx.open_url("https://cap.link/discord"));
+    // The fork's help lives in its repo; upstream's links point at cap.so.
+    cx.on_action(|_: &HelpDocs, cx: &mut App| cx.open_url(jm_branding::REPO_URL));
+    cx.on_action(|_: &HelpFaq, cx: &mut App| cx.open_url(jm_branding::REPO_URL));
+    cx.on_action(|_: &HelpSelfHosting, cx: &mut App| {
+        cx.open_url(&format!(
+            "{}/tree/jm/main/server/capture-gateway",
+            jm_branding::REPO_URL
+        ))
+    });
+    cx.on_action(|_: &HelpCenter, cx: &mut App| {
+        cx.open_url(&format!("{}/issues", jm_branding::REPO_URL))
+    });
+    cx.on_action(|_: &HelpStatus, cx: &mut App| cx.open_url(jm_branding::REPO_URL));
+    cx.on_action(|_: &HelpDiscord, cx: &mut App| cx.open_url(jm_branding::UPSTREAM_URL));
     cx.on_action(|_: &HelpFeedback, cx: &mut App| {
         app_windows::open_settings(crate::settings_window::Page::Feedback, cx)
     });
@@ -1066,6 +1078,7 @@ mod tests {
     use super::*;
 
     #[gpui::test]
+    #[ignore = "jm fork: covers Cap Cloud destinations that jm_fork::CLOUD turns off"]
     fn dashboard_menu_uses_the_current_server(cx: &mut gpui::TestAppContext) {
         let directory = tempfile::tempdir().unwrap();
         store::set_test_tauri_store_path(Some(directory.path().join("store.json")));
@@ -1457,6 +1470,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "jm fork: covers Cap Cloud destinations that jm_fork::CLOUD turns off"]
     fn menu_bar_includes_native_and_cap_destinations() {
         let menus: Vec<_> = build_menus(&updates::UpdateStatus::Idle, true)
             .iter()

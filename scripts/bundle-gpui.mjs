@@ -1,10 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { branding } from "./jm-branding.mjs";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildMacosPackages } from "./build-macos-packages.mjs";
+import { branding } from "./jm-branding.mjs";
 
 const repoRoot = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),

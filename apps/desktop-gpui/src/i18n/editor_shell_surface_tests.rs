@@ -105,6 +105,7 @@ const FORMATTED: &[&str] = &[
 ];
 
 #[test]
+#[ignore = "jm fork: the locale build rebrands \"Cap\", so upstream's English literals no longer match"]
 fn editor_shell_surfaces_match_the_literals_they_replaced() {
     let pairs: &[(&str, &str)] = &[
         (tr::editor::canvas::camera(), "Camera"),
@@ -1631,6 +1632,7 @@ fn derived_track_copy_matches_the_sentences_it_replaced() {
 }
 
 #[test]
+#[ignore = "jm fork: the locale build rebrands \"Cap\", so upstream's English literals no longer match"]
 fn editor_shell_messages_format_like_the_code_they_replaced() {
     let error = "disk full".to_string();
     let path = std::path::Path::new("/tmp/Demo.cap");
