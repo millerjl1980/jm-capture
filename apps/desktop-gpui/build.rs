@@ -3,6 +3,7 @@ mod diagnostic_build;
 
 fn main() {
     diagnostic_build::emit();
+    jm_branding::emit_cargo_env();
     cap_i18n_build::build("locales");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         println!("cargo:rerun-if-changed=native/exception_guard.m");
@@ -26,9 +27,9 @@ fn main() {
     println!("cargo:rerun-if-changed={icon}");
     tauri_winres::WindowsResource::new()
         .set_icon_with_id(icon, "1")
-        .set("ProductName", "Cap")
-        .set("FileDescription", "Cap")
-        .set("OriginalFilename", "Cap.exe")
+        .set("ProductName", jm_branding::APP_NAME)
+        .set("FileDescription", jm_branding::APP_NAME)
+        .set("OriginalFilename", &format!("{}.exe", jm_branding::BINARY_NAME))
         .compile()
-        .expect("failed to compile the Cap Windows icon resource");
+        .expect("failed to compile the Windows icon resource");
 }

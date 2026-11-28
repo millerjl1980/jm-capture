@@ -1393,7 +1393,7 @@ impl SettingsWindow {
     fn delete_recording(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |_, cx| {
             let confirmed = crate::platform::confirm_dialog(
-                "Cap",
+                branded!(),
                 tr::main::delete_recording_confirm(),
                 tr::common::yes(),
                 tr::common::no(),
@@ -1537,7 +1537,7 @@ impl SettingsWindow {
         let key = crate::app_windows::screenshot_editor_key(&path);
         cx.spawn_in(window, async move |_this, cx| {
             let confirmed = crate::platform::confirm_dialog(
-                "Cap",
+                branded!(),
                 tr::main::delete_screenshot_confirm(),
                 tr::common::yes(),
                 tr::common::no(),
@@ -5850,21 +5850,21 @@ mod tests {
     #[test]
     fn default_exclusions_are_covered_by_title() {
         let default = WindowExclusion {
-            window_title: Some("Cap Camera".into()),
+            window_title: Some(branded!("Camera").into()),
             ..Default::default()
         };
         assert!(covers_default_exclusion(&default, &default));
         assert!(covers_default_exclusion(
             &WindowExclusion {
                 owner_name: Some("Cap".into()),
-                window_title: Some("Cap Camera".into()),
+                window_title: Some(branded!("Camera").into()),
                 ..Default::default()
             },
             &default
         ));
         assert!(!covers_default_exclusion(
             &WindowExclusion {
-                window_title: Some("Cap Settings".into()),
+                window_title: Some(branded!("Settings").into()),
                 ..Default::default()
             },
             &default

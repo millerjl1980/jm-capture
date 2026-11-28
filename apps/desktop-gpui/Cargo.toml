@@ -64,6 +64,7 @@ cap-enc-ffmpeg = { path = "../../crates/enc-ffmpeg" }
 # can construct `NativeCameraFrame.timestamp` for its synthetic frames.
 cap-timestamp = { path = "../../crates/timestamp" }
 cap-utils = { path = "../../crates/utils" }
+jm-branding = { path = "../../crates/jm-branding" }
 cap-project = { path = "../../crates/project" }
 cap-automation = { path = "../../crates/automation" }
 # The cursor style picker draws the same SVG assets the renderer composites.
@@ -195,6 +196,7 @@ whisper-rs = "0.11.0"
 
 [build-dependencies]
 cap-i18n-build = { path = "i18n-build" }
+jm-branding = { path = "../../crates/jm-branding" }
 cc = "1.4"
 tauri-winres = "0.3.5"
 

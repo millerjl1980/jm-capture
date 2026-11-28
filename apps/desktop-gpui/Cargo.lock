@@ -1618,6 +1618,7 @@ dependencies = [
  "gpui_tokio",
  "iana-time-zone",
  "image 0.25.10",
+ "jm-branding",
  "jpeg-decoder",
  "jxl-oxide",
  "kameo",
@@ -1861,6 +1862,7 @@ dependencies = [
 name = "cap-i18n-build"
 version = "0.1.0"
 dependencies = [
+ "jm-branding",
  "toml 1.1.4+spec-1.1.0",
 ]
 
@@ -5871,6 +5873,10 @@ checksum = "875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8"
 dependencies = [
  "jiff-tzdb",
 ]
+
+[[package]]
+name = "jm-branding"
+version = "0.1.0"
 
 [[package]]
 name = "jni"

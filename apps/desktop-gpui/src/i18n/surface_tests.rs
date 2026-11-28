@@ -703,7 +703,7 @@ fn main_surfaces_match_the_literals_they_replaced() {
         (tr::onboarding::demo::link_ready(), "Link ready to share!"),
         (tr::onboarding::demo::copied(), "Copied!"),
         (tr::onboarding::demo::copy(), "Copy"),
-        (tr::onboarding::demo::editor(), "Cap Editor"),
+        (tr::onboarding::demo::editor(), branded!("Editor")),
         (tr::onboarding::demo::export(), "Export"),
         (tr::onboarding::demo::style(), "STYLE"),
         (tr::onboarding::demo::background(), "BACKGROUND"),

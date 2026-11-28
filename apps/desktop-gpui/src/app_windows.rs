@@ -1413,7 +1413,7 @@ pub fn open_settings(page: Page, cx: &mut App) {
             // repositions them. (The main window returns `None` there and
             // hand-draws its own.)
             titlebar: Some(gpui::TitlebarOptions {
-                title: Some("Cap Settings".into()),
+                title: Some(branded!("Settings").into()),
                 appears_transparent: true,
                 traffic_light_position: Some(settings_window::TRAFFIC_LIGHTS),
             }),
@@ -1599,7 +1599,7 @@ pub fn open_onboarding(cx: &mut App) {
             ..Default::default()
         },
         |window, cx| {
-            window.set_window_title("Welcome to Cap");
+            window.set_window_title(branded!(prefix "Welcome to "));
             cx.new(|cx| OnboardingWindow::new(window, cx))
         },
     );
@@ -1789,7 +1789,7 @@ pub fn open_mode_select(cx: &mut App) -> bool {
             // puts them and only the title is hidden (`hidden_title(true)` +
             // `TitleBarStyle::Overlay`).
             titlebar: Some(gpui::TitlebarOptions {
-                title: Some("Cap Mode Selection".into()),
+                title: Some(branded!("Mode Selection").into()),
                 appears_transparent: true,
                 traffic_light_position: mode_select_window::TRAFFIC_LIGHTS,
             }),
@@ -1910,7 +1910,7 @@ pub fn open_teleprompter(cx: &mut App) {
             // true`, `trafficLightPosition: (14, 14)` -- the real AppKit
             // buttons, moved, as on the settings window.
             titlebar: Some(gpui::TitlebarOptions {
-                title: Some("Cap Teleprompter".into()),
+                title: Some(branded!("Teleprompter").into()),
                 appears_transparent: true,
                 traffic_light_position: Some(teleprompter_window::TRAFFIC_LIGHTS),
             }),
@@ -3123,16 +3123,16 @@ impl OwnWindow {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::Main => "Cap",
-            Self::Settings => "Cap Settings",
-            Self::Controls => "Cap Recording Controls",
-            Self::Camera => "Cap Camera",
-            Self::ModeSelect => "Cap Mode Selection",
-            Self::Teleprompter => "Cap Teleprompter",
-            Self::TargetSelect => "Cap Target Select",
-            Self::Editor => "Cap Editor",
-            Self::ScreenshotEditor => "Cap Screenshot Editor",
-            Self::Onboarding => "Welcome to Cap",
+            Self::Main => branded!(),
+            Self::Settings => branded!("Settings"),
+            Self::Controls => branded!("Recording Controls"),
+            Self::Camera => branded!("Camera"),
+            Self::ModeSelect => branded!("Mode Selection"),
+            Self::Teleprompter => branded!("Teleprompter"),
+            Self::TargetSelect => branded!("Target Select"),
+            Self::Editor => branded!("Editor"),
+            Self::ScreenshotEditor => branded!("Screenshot Editor"),
+            Self::Onboarding => branded!(prefix "Welcome to "),
             Self::Notes => crate::meetings_ui::documents::TITLE,
             Self::MeetingSetup => crate::meetings_ui::setup::TITLE,
             Self::MeetingPrompt => crate::meetings_ui::live::prompt::TITLE,
@@ -3445,7 +3445,7 @@ pub fn restore_content_protection(cx: &mut App) {
 /// window to its launcher entry, icon and dock item; a window without it shows
 /// up as an unnamed "Unknown" app.
 #[cfg(target_os = "linux")]
-pub(crate) const APP_ID: &str = "Cap";
+pub(crate) const APP_ID: &str = env!("JM_BRAND_BINARY_NAME");
 
 /// The app id Cap's windows carry. GNOME Shell asks the portals' questions
 /// (screenshot access) only for the focused app, matched as the window's app
@@ -4566,7 +4566,7 @@ pub fn open_camera_window(cx: &mut App) {
             titlebar: None,
             #[cfg(target_os = "linux")]
             titlebar: Some(gpui::TitlebarOptions {
-                title: Some("Cap Camera".into()),
+                title: Some(branded!("Camera").into()),
                 ..Default::default()
             }),
             #[cfg(target_os = "linux")]
@@ -5578,7 +5578,7 @@ fn open_editor_window(
             // `Some(Some(LogicalPosition::new(20.0, 32.0)))`, and the header's
             // left group reserves an `h-full w-16` spacer for them.
             titlebar: Some(gpui::TitlebarOptions {
-                title: Some("Cap Editor".into()),
+                title: Some(branded!("Editor").into()),
                 appears_transparent: true,
                 traffic_light_position: editor_window::TRAFFIC_LIGHTS,
             }),
@@ -7256,7 +7256,7 @@ pub(crate) fn request_editor_deletion(
             return;
         }
         if !platform::confirm_dialog(
-            "Cap",
+            branded!(),
             tr::main::delete_recording_confirm(),
             tr::common::yes(),
             tr::common::no(),
@@ -8194,7 +8194,7 @@ pub fn open_screenshot_editor(path: PathBuf, cx: &mut App) {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             display_id,
             titlebar: Some(gpui::TitlebarOptions {
-                title: Some("Cap Screenshot Editor".into()),
+                title: Some(branded!("Screenshot Editor").into()),
                 appears_transparent: true,
                 traffic_light_position: None,
             }),
@@ -9866,16 +9866,16 @@ mod tests {
     #[test]
     fn own_window_titles_match_cap_window_id() {
         let expected = [
-            (OwnWindow::Main, "Cap"),
-            (OwnWindow::Settings, "Cap Settings"),
-            (OwnWindow::Controls, "Cap Recording Controls"),
-            (OwnWindow::Camera, "Cap Camera"),
-            (OwnWindow::ModeSelect, "Cap Mode Selection"),
-            (OwnWindow::Teleprompter, "Cap Teleprompter"),
-            (OwnWindow::TargetSelect, "Cap Target Select"),
-            (OwnWindow::Editor, "Cap Editor"),
-            (OwnWindow::ScreenshotEditor, "Cap Screenshot Editor"),
-            (OwnWindow::Onboarding, "Welcome to Cap"),
+            (OwnWindow::Main, branded!()),
+            (OwnWindow::Settings, branded!("Settings")),
+            (OwnWindow::Controls, branded!("Recording Controls")),
+            (OwnWindow::Camera, branded!("Camera")),
+            (OwnWindow::ModeSelect, branded!("Mode Selection")),
+            (OwnWindow::Teleprompter, branded!("Teleprompter")),
+            (OwnWindow::TargetSelect, branded!("Target Select")),
+            (OwnWindow::Editor, branded!("Editor")),
+            (OwnWindow::ScreenshotEditor, branded!("Screenshot Editor")),
+            (OwnWindow::Onboarding, branded!(prefix "Welcome to ")),
             (OwnWindow::Notes, "Cap Notes"),
             (OwnWindow::MeetingSetup, "Cap Meeting Setup"),
             (OwnWindow::MeetingPrompt, "Cap Meeting Prompt"),
@@ -9891,7 +9891,7 @@ mod tests {
     /// How the table lines up with `DEFAULT_EXCLUDED_WINDOW_TITLES`
     /// (`general_settings.rs:104-114`): the defaults name three windows this
     /// app does not have, and four of ours are deliberately not in the defaults
-    /// -- "Cap Target Select" carries a comment over there explaining why it
+    /// -- branded!("Target Select") carries a comment over there explaining why it
     /// must not be added (a Windows ghost-overlay bug), and the editors and
     /// onboarding are simply not excluded by default.
     #[test]
@@ -9905,12 +9905,12 @@ mod tests {
         assert_eq!(
             shared,
             vec![
-                &"Cap",
-                &"Cap Settings",
-                &"Cap Recording Controls",
-                &"Cap Camera",
-                &"Cap Mode Selection",
-                &"Cap Teleprompter",
+                &branded!(),
+                &branded!("Settings"),
+                &branded!("Recording Controls"),
+                &branded!("Camera"),
+                &branded!("Mode Selection"),
+                &branded!("Teleprompter"),
             ]
         );
 
@@ -9921,9 +9921,9 @@ mod tests {
         assert_eq!(
             defaults_without_a_window,
             vec![
-                &"Cap Window Capture Occluder",
-                &"Cap Capture Area",
-                &"Cap Recordings Overlay",
+                &branded!("Window Capture Occluder"),
+                &branded!("Capture Area"),
+                &branded!("Recordings Overlay"),
             ]
         );
 
@@ -9990,7 +9990,7 @@ mod tests {
     fn the_teleprompter_rule_is_always_present_and_never_duplicated() {
         let from_nothing = own_window_exclusion_rules(Vec::new(), RecordingMode::Instant);
         let always = vec![
-            title_rule("Cap Teleprompter"),
+            title_rule(branded!("Teleprompter")),
             title_rule("Cap Meeting Prompt"),
             title_rule("Cap Meeting Indicator"),
         ];
