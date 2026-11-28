@@ -56,9 +56,24 @@ Do not install `ffmpeg` or `libav*-dev` from apt: the build must link the FFmpeg
 - Builds therefore come from `.github/workflows/linux-test-build.yml` on `ubuntu-22.04`, which compiles against Ubuntu 24.04's PipeWire headers (`scripts/stage-pipewire-headers.sh`) and links 22.04's libpipewire, as upstream does.
 - X11 session: capture goes through X11 directly, so there is no portal picker. Wayland portal capture stays untested until Justin uses a Wayland session.
 
+### Phase 1 results (stock build from CI run 46097817085, 2026-11-28)
+
+Passed: app launch, full display, window (Brave, Terminal), region, webcam, mic, recordings list and editor, MP4 export. `cap-cli record start --screen 0` also records. Recordings land in `~/.local/share/so.cap.desktop/recordings/`.
+
+Findings for later phases:
+
+- **Display and Area recordings on Linux always use "clean capture"** (`clean_capture_supported` in `app_windows.rs`): every Cap window is hidden and **Ctrl+Shift+F9** is the only start/stop control (press once to start, again to stop). Window recordings keep the normal control bar. There is no setting for this upstream. On keyboards where F9 is a media key, the user has to hold Fn. → Phase 2: make the stop shortcut configurable and say clearly on screen how to stop.
+- **Exports go to a Save dialog** (`editor_export.rs`); if the dialog can't open, the MP4 silently goes into `<recording>.cap/output/`. Default names come from the window title, so they can contain `#`, emoji and very long YouTube titles. → Phase 2: one predictable export folder (`~/Videos/JM Capture/`), safe `YYYYMMDD-HHMMSS-<slug>.mp4` names, and show where the file went.
+- **GNOME Videos (Totem) on 22.04 can't play the exports** ("The specified movie could not be found") until `gstreamer1.0-libav` is installed; `ffplay` and VLC play them fine. The file is OK.
+- **Hardware encoding is unavailable** on Justin's Intel (Skylake-derived, mesa i915): VA-API fails its self-test (`/dev/dri/renderD128: Invalid argument`), so Studio mode uses software `libx264`. Works; higher CPU.
+- Mic sample rate switches 48 kHz → 44.1 kHz right after start and inserts ~130 ms of silence once. Not a problem so far.
+- `cap-gpui.log.stderr` fills with harmless `mjpeg ... unable to decode APP fields` lines from the webcam.
+
 ## Justin's manual steps
 
 Collected as phases go; the final checklist is assembled in Phase 6.
 
-- [ ] Enable GitHub Actions on the fork (Settings → Actions → General → Allow all actions; then confirm on the Actions tab).
-- [ ] Run the Phase 1 test checklist on Pop!_OS and report results.
+- [x] Enable GitHub Actions on the fork (Settings → Actions → General → Allow all actions; then confirm on the Actions tab).
+- [x] Run the Phase 1 test checklist on Pop!_OS and report results.
+- [ ] Optional: `sudo apt install gstreamer1.0-libav` so GNOME Videos plays exports.
+- [ ] Windows: run `scripts/windows-setup.ps1` once a Windows sandbox exists.

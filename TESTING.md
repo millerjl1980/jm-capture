@@ -38,14 +38,14 @@ Launch it from the app menu (search "Cap") or run `Cap` from a terminal to see l
 ### Checklist
 
 1. [ ] App launches and the main recording window appears.
-2. [ ] **Full screen**: pick a display. Record ~15 s, stop. (On X11 capture is direct; on Wayland a system screen-share picker appears first.)
+2. [ ] **Full screen**: pick a display. All Cap windows hide; press and release **Ctrl+Shift+F9** to start, record ~15 s, press it again to stop. If F9 is a media key on your keyboard, hold Fn too. (On Wayland a system screen-share picker appears first.)
 3. [ ] **Window**: pick a single window (e.g. Brave). Record ~15 s, stop.
-4. [ ] **Region/area**: select part of a browser window. Record ~15 s, stop.
+4. [ ] **Region/area**: select part of a browser window. Same Ctrl+Shift+F9 start/stop as full screen.
 5. [ ] **Webcam**: turn the camera on; the camera bubble appears and shows in the recording.
 6. [ ] **Mic**: pick your microphone; talk during a recording; audio is in the file.
 7. [ ] **System audio** (optional): play a YouTube clip during a recording; is it captured?
 8. [ ] Recordings show up in the app's recordings list and open in the editor.
-9. [ ] Export one recording to MP4 and play it in another player (VLC/Videos).
+9. [ ] Export one recording to MP4 and play it in another player (VLC/`ffplay`; GNOME Videos needs `sudo apt install gstreamer1.0-libav`). If no Save dialog appears, the file is in `<recording>.cap/output/`.
 10. [ ] Files are under `~/.local/share/so.cap.desktop/recordings`.
 
 If something fails, the log is the most useful thing to send: run `Cap 2>&1 | tee ~/cap-test.log` and reproduce.
