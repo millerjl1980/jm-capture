@@ -121,10 +121,15 @@ jobs:
           LD_LIBRARY_PATH: ${{ github.workspace }}/apps/desktop-gpui/target/x86_64-unknown-linux-gnu/release:${{ github.workspace }}/target/native-deps/lib
         run: node scripts/build-linux-packages.mjs "$TARGET" --verbose
 
-      - name: Checksums
+      - name: Stage artifact
         run: |
-          cd apps/desktop-gpui/target/$TARGET/release/bundle
-          sha256sum deb/*.deb appimage/*.AppImage | sed 's#  .*/#  #' | tee SHA256SUMS
+          set -euo pipefail
+          out="$RUNNER_TEMP/linux-packages"
+          bundle="apps/desktop-gpui/target/$TARGET/release/bundle"
+          mkdir -p "$out"
+          cp "$bundle"/deb/*.deb "$bundle"/appimage/*.AppImage TESTING.md "$out/"
+          cd "$out"
+          sha256sum *.deb *.AppImage | tee SHA256SUMS
 
       - name: Upload packages
         uses: actions/upload-artifact@v4
@@ -132,8 +137,4 @@ jobs:
           name: linux-packages-${{ github.sha }}
           retention-days: 14
           compression-level: 0
-          path: |
-            apps/desktop-gpui/target/${{ env.TARGET }}/release/bundle/deb/*.deb
-            apps/desktop-gpui/target/${{ env.TARGET }}/release/bundle/appimage/*.AppImage
-            apps/desktop-gpui/target/${{ env.TARGET }}/release/bundle/SHA256SUMS
-            TESTING.md
+          path: ${{ runner.temp }}/linux-packages/
