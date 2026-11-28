@@ -18,21 +18,27 @@ This is upstream Cap built from source, unchanged. It is still named **Cap**, us
 - If the app offers an update, **decline it**. Accepting would install official Cap over the test build.
 - Skip any sign-in prompt; local recording works without an account.
 - If you have official Cap installed, this package replaces it (same `cap` package name).
-- Built on Ubuntu 24.04, so it needs glibc 2.39 (Pop!_OS 24.04 is fine; 22.04 is not).
+- Built on Ubuntu 22.04 in GitHub Actions (glibc 2.35), so it runs on Pop!_OS 22.04 and newer.
 
 ### Install
 
+Download the `linux-packages-<sha>` artifact from the workflow run (GitHub → Actions → **Linux test build** → the run → **Artifacts**). It's a zip holding the `.deb`, the AppImage and `SHA256SUMS`.
+
 ```bash
 cd ~/Downloads
+unzip linux-packages-*.zip -d jm-capture-test && cd jm-capture-test
+sha256sum -c SHA256SUMS
 sudo apt install ./Cap_*_amd64.deb      # apt pulls in the runtime dependencies
 ```
+
+AppImage alternative (no install): `chmod +x Cap_*.AppImage && ./Cap_*.AppImage`.
 
 Launch it from the app menu (search "Cap") or run `Cap` from a terminal to see logs. For more detail: `RUST_LOG=cap_gpui=debug Cap`.
 
 ### Checklist
 
 1. [ ] App launches and the main recording window appears.
-2. [ ] **Full screen**: pick a display. On Wayland the system screen-share picker should appear; choose the screen. Record ~15 s, stop.
+2. [ ] **Full screen**: pick a display. Record ~15 s, stop. (On X11 capture is direct; on Wayland a system screen-share picker appears first.)
 3. [ ] **Window**: pick a single window (e.g. Brave). Record ~15 s, stop.
 4. [ ] **Region/area**: select part of a browser window. Record ~15 s, stop.
 5. [ ] **Webcam**: turn the camera on; the camera bubble appears and shows in the recording.
@@ -47,6 +53,6 @@ If something fails, the log is the most useful thing to send: run `Cap 2>&1 | te
 ### Uninstall
 
 ```bash
-sudo apt remove cap
+sudo apt remove cap && sudo apt autoremove
 rm -rf ~/.local/share/so.cap.desktop ~/.cache/so.cap.desktop   # optional: test recordings and settings
 ```

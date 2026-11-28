@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# JM Capture: system packages to build and run the desktop app on Ubuntu 24.04
-# based distros (Pop!_OS 24.04, Ubuntu 24.04). Mirrors upstream's CI list in
-# .github/actions/install-desktop-deps/action.yml.
+# JM Capture: system packages to build and run the desktop app on Ubuntu-based
+# distros (Ubuntu 22.04/24.04, Pop!_OS 22.04/24.04). Mirrors upstream's CI list
+# in .github/actions/install-desktop-deps/action.yml. On 22.04, building also
+# needs scripts/stage-pipewire-headers.sh (its PipeWire headers are too old).
 #
 # Do NOT add ffmpeg or libav*/libsw* -dev packages: the build links FFmpeg 7
 # from the native-deps bundle that `bun run cap-setup` downloads, and the

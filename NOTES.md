@@ -21,7 +21,7 @@ Checked against the repo at upstream `efe94b1d3` (2026-11-27).
 | Windows needs LLVM, clang, vcpkg | LLVM/clang yes. vcpkg is listed in `CONTRIBUTING.md` but nothing in the repo uses it; FFmpeg is downloaded by `scripts/setup.js`. `windows-setup.ps1` installs vcpkg only with `-WithVcpkg`. |
 | `packaging/linux/` | Exists. `scripts/build-linux-packages.mjs` builds DEB, RPM and AppImage via the Tauri bundler (packager only; the app itself has no Tauri runtime). Needs `TAURI_SIGNING_PRIVATE_KEY` for updater signatures, or `--unsigned` for local test artifacts. |
 
-Linux build, start to finish (Ubuntu 24.04 / Pop!_OS 24.04):
+Linux build, start to finish (Ubuntu 24.04 host; on 22.04 also stage newer PipeWire headers with `scripts/stage-pipewire-headers.sh`, see the workflow):
 
 ```bash
 ./scripts/linux-deps.sh                      # apt packages (from upstream CI's list)
@@ -50,11 +50,15 @@ Do not install `ffmpeg` or `libav*-dev` from apt: the build must link the FFmpeg
 
 ## Pop!_OS desktop
 
-To fill in from Justin's first test run: Pop!_OS version, COSMIC or GNOME, Wayland or X11 (`echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE`).
+**Pop!_OS 22.04 (Ubuntu jammy base, glibc 2.35), GNOME, X11** (`pop:GNOME / x11`, checked 2026-11-28).
+
+- Packages must be built on Ubuntu 22.04. The first sandbox `.deb` was built on 24.04 and failed on launch with `GLIBC_2.39 not found`. Upstream's deb finalizer (`verifyDebGlibc`) catches exactly this; don't skip it.
+- Builds therefore come from `.github/workflows/linux-test-build.yml` on `ubuntu-22.04`, which compiles against Ubuntu 24.04's PipeWire headers (`scripts/stage-pipewire-headers.sh`) and links 22.04's libpipewire, as upstream does.
+- X11 session: capture goes through X11 directly, so there is no portal picker. Wayland portal capture stays untested until Justin uses a Wayland session.
 
 ## Justin's manual steps
 
 Collected as phases go; the final checklist is assembled in Phase 6.
 
-- [ ] Record the Pop!_OS desktop/session type above.
+- [ ] Enable GitHub Actions on the fork (Settings → Actions → General → Allow all actions; then confirm on the Actions tab).
 - [ ] Run the Phase 1 test checklist on Pop!_OS and report results.
