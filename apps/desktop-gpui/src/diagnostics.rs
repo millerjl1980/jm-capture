@@ -898,6 +898,9 @@ pub async fn upload_report(
     report: Option<String>,
     diagnostics: Option<String>,
 ) -> Result<(), String> {
+    if !crate::jm_fork::CLOUD {
+        return Err(crate::jm_fork::cloud_disabled());
+    }
     let context = serde_json::json!({
         "schemaVersion": 1,
         "app": {

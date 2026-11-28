@@ -23,6 +23,7 @@ mod app_windows;
 mod assets;
 mod audio_project;
 mod auth;
+mod jm_fork;
 mod automation;
 mod blur_recovery;
 #[cfg(target_os = "macos")]
