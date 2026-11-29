@@ -99,7 +99,7 @@ fn create_tray(mode: Mode, entries: &[Entry]) -> anyhow::Result<Tray> {
     let native_menu = build_native_menu(entries)?;
     let icon = TrayIconBuilder::new()
         .with_id(TRAY_ID)
-        .with_tooltip("Cap")
+        .with_tooltip(branded!())
         .with_icon(decode_tray_icon(DEFAULT_ICON)?)
         .with_menu(Box::new(native_menu.menu.clone()))
         .build()?;
@@ -241,7 +241,7 @@ fn apply_tooltip(tray: &Tray) {
     let tooltip = match (&tray.meeting_title, tray.recording) {
         (_, true) => tr::tray::tooltip_recording().to_string(),
         (Some(title), false) => format!("Cap · {title}"),
-        (None, false) => "Cap".to_string(),
+        (None, false) => branded!().to_string(),
     };
     if let Err(error) = tray.icon.set_tooltip(Some(tooltip)) {
         tracing::warn!("failed to update the Windows tray tooltip: {error}");

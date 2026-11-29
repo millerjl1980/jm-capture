@@ -11,6 +11,41 @@ echo "$XDG_CURRENT_DESKTOP / $XDG_SESSION_TYPE"
 cat /etc/os-release | grep PRETTY_NAME
 ```
 
+## Phase 2: JM Capture (rebranded, no cloud)
+
+### Install
+
+The package is now called `jm-capture` and can't sit next to the stock `cap` package, so remove the Phase 1 build first. Your Phase 1 recordings in `~/.local/share/so.cap.desktop` are left alone; JM Capture won't see them.
+
+```bash
+sudo apt remove cap
+cd ~/Downloads
+unzip linux-packages-*.zip -d jm-capture-p2 && cd jm-capture-p2
+sha256sum -c SHA256SUMS
+sudo apt install ./JM-Capture_*_amd64.deb
+```
+
+Launch **JM Capture** from the app menu, or `jm-capture 2>&1 | tee ~/jm-capture-test.log` from a terminal.
+
+### Checklist
+
+1. [ ] App menu shows **JM Capture** with the JM icon; the window title, dock/taskbar entry and dialogs say JM Capture, not Cap.
+2. [ ] No sign-in screen, no "Upgrade to Pro", no license page. Settings sidebar has no profile row and no Integrations / Plan & license / Feedback / Changelog pages.
+3. [ ] Only **Studio** and **Screenshot** modes are offered (no Instant).
+4. [ ] Help → Check for Update (or Settings → Check for updates) says to download releases from GitHub, and nothing downloads.
+5. [ ] **Full screen**: the hint names the stop key. Start/stop with Ctrl+Shift+F9 (hold Fn if needed). Then set a different key under Settings → Shortcuts → Stop recording (e.g. Ctrl+Shift+R), and check the hint shows it and it starts/stops the recording.
+6. [ ] **Window** and **region** recordings with webcam and mic, as in Phase 1.
+7. [ ] Export to MP4: no Save dialog; the file appears in `~/Videos/JM Capture/` named like `20261128-132300-terminal-window.mp4`, and plays.
+8. [ ] Recordings are under `~/.local/share/dev.justinmiller.capture/recordings`.
+9. [ ] **Offline**: turn off Wi-Fi/ethernet (or run `unshare -rn jm-capture` if you have unprivileged user namespaces), then record, edit and export once. Everything works and no error mentions the network.
+
+### Uninstall
+
+```bash
+sudo apt remove jm-capture
+rm -rf ~/.local/share/dev.justinmiller.capture ~/.cache/dev.justinmiller.capture   # optional
+```
+
 ## Phase 1: stock (not rebranded) build
 
 This is upstream Cap built from source, unchanged. It is still named **Cap**, uses the `so.cap.desktop` data folder, and still talks to cap.so (updater, telemetry, sign-in prompts). Phase 2 removes all of that.

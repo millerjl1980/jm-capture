@@ -100,6 +100,9 @@ pub enum SignInWaitError {
 /// and the browser URL that leads back to either. Dropping the session tears
 /// both down.
 pub fn begin_sign_in() -> Result<SignInSession, String> {
+    if !crate::jm_fork::CLOUD {
+        return Err(crate::jm_fork::cloud_disabled());
+    }
     let server = server_url();
     let local_only = should_use_local_server_session(&server);
     let id = NEXT_SESSION_ID.fetch_add(1, Ordering::Relaxed);
@@ -352,6 +355,9 @@ fn api_client_builder() -> reqwest::ClientBuilder {
 /// so a later upload never starts on a pooled connection from an earlier
 /// network (#2522).
 pub fn api_client() -> Result<reqwest::Client, AuthApiError> {
+    if !crate::jm_fork::CLOUD {
+        return Err(AuthApiError::Other(crate::jm_fork::cloud_disabled()));
+    }
     api_client_builder()
         .build()
         .map_err(|error| AuthApiError::Other(error.to_string()))
@@ -409,6 +415,9 @@ pub async fn authed_request_with(
     path: &str,
     body: Option<Value>,
 ) -> Result<reqwest::Response, AuthApiError> {
+    if !crate::jm_fork::CLOUD {
+        return Err(AuthApiError::Other(crate::jm_fork::cloud_disabled()));
+    }
     let (server, token) = if let Ok(context) = UPLOAD_REQUEST.try_with(Clone::clone) {
         let token = context.credentials()?;
         (context.server_url, token)

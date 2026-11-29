@@ -8311,6 +8311,9 @@ async fn http_json(
     body: HttpBody,
     timeout: Option<Duration>,
 ) -> Result<(u16, Value), HttpError> {
+    if !crate::jm_fork::CLOUD {
+        return Err(HttpError::Message(crate::jm_fork::cloud_disabled()));
+    }
     let mut request = reqwest::Client::new().request(method, &url);
     if !query.is_empty() {
         request = request.query(&query);

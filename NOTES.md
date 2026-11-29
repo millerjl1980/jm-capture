@@ -47,6 +47,39 @@ Do not install `ffmpeg` or `libav*-dev` from apt: the build must link the FFmpeg
 - **n8n:** Justin will build the YouTube unlisted uploader workflow himself (and may later merge all YouTube uploads into one router workflow). This repo defines the webhook contract and ships templates only.
 - **Developer/Family channel** already exists: https://www.youtube.com/@justinmillerdev.
 - **Commit trailers:** upstream `AGENTS.md` forbids `Co-authored-by` trailers; Justin approved keeping them in this fork.
+- **Instant mode is hidden** (Phase 2). The spec says to keep it, but upstream's Instant mode asks Cap's server to create the video and share link before recording starts and uploads while it records (`upload::prepare_instant_upload`). There is no local-only Instant mode to keep. Studio mode covers local recording, editing and MP4 export; Phase 4's "Send to…" covers sharing. A stored `instant` mode setting falls back to Studio.
+- **Updater is off rather than repointed** (Phase 2). The spec prefers pointing it at this fork's GitHub Releases "if it's simple". It isn't yet: upstream's updater expects CrabNebula's response format and a minisign key Phase 3 doesn't have. "Check for Update" says where to download releases. Revisit after Phase 3 has real releases.
+- **Sidecars keep upstream names** (`cap-cli`, `cap-muxer` in `/usr/bin`, private libraries in `/usr/lib/cap`). The app and upstream's build scripts look them up by those names in several places. Because the paths collide with the official `cap` package, the fork's `.deb` declares `Conflicts: cap`.
+- **Export goes straight to a folder** instead of a Save dialog: `~/Videos/JM Capture/<YYYYMMDD-HHMMSS>-<slug>.mp4`. On Justin's Pop!_OS the dialog never opened and exports silently landed inside the `.cap` bundle.
+
+## Phase 2: rebrand and de-cloud
+
+### Where the brand lives
+
+- `branding/branding.env` is the only place the name, app ID (`dev.justinmiller.capture`), binary/package name (`jm-capture`), deep-link scheme and repo URL are defined.
+- `crates/jm-branding` turns it into Rust constants and `JM_BRAND_*` compile-time env vars (via each crate's `build.rs`); the desktop app's `branded!()` macro builds window titles from it. The app recognizes its own windows by title to keep them out of recordings, so titles must come from this one place.
+- User-facing text: the locale build (`i18n-build`) replaces the word "Cap" with the brand name in all eight languages at compile time, so `locales/*.toml` stay identical to upstream. Words like "Caps", "Capture" and "caption" are untouched.
+- Packaging: `node scripts/apply-branding.mjs` writes the brand into `apps/desktop-gpui/tauri.conf.json` (`--check` in CI). Tauri names the desktop entry after the product name (`JM Capture.desktop`); the deb and AppImage finalizers rename it to `jm-capture.desktop` to match the app's window class.
+- Icons: placeholder "JM" monogram in `branding/icons/mark.svg` (and `tray.svg`). `scripts/generate-brand-icons.sh` regenerates the app icons, tray icons, in-app logos and Windows installer images (needs `librsvg2-bin imagemagick icnsutils`).
+
+To rename later: edit `branding/branding.env` (and the SVGs), run `node scripts/apply-branding.mjs` and `./scripts/generate-brand-icons.sh`, rebuild.
+
+### What "no cloud" means in the code
+
+`apps/desktop-gpui/src/jm_fork.rs` has two switches, both `false`:
+
+- `CLOUD` gates: `auth::begin_sign_in`, `auth::api_client`, `auth::authed_request_with` (all uploads, share links, plan checks, cloud meetings and Cap AI go through these), `settings_pages::http_json` (changelog, feedback, license activation, S3 and Google Drive config), `diagnostics::upload_report` (log upload), `meetings::cloud::client`. Each returns an error before building a request.
+- `UPDATES` stops the update scheduler before its loop starts; "Check for Update" shows where releases live.
+- UI: Instant mode, the sign-in/profile row, and the Integrations, Plan & license, Feedback and Changelog settings pages are hidden. Help-menu links point at this repo.
+- Left alone on purpose (user-initiated, not Cap's servers): automation webhooks to URLs you configure, calendar ICS feeds, Google/Microsoft calendar OAuth if you connect one, transcription model downloads from Hugging Face.
+- The bundled CLI (`cap-cli`) still has upstream's cloud subcommands (`upload`, `auth`, `caps`, ...). They only run when typed; the desktop app doesn't call them.
+
+`./scripts/check-cloud-free.sh` is the acceptance check: it fails on any cap.so / CrabNebula reference in the desktop app outside tests and a short allow list of constants only gated code reads. CI runs it.
+
+### Phase 1 fixes folded in
+
+- **Stop shortcut for full-screen and area recordings (Linux/X11):** the app now uses your "Stop recording" shortcut from Settings → Shortcuts when one is set, and falls back to Ctrl+Shift+F9. The on-screen hint names the active key and where to change it.
+- **Exports:** see the folder deviation above.
 
 ## Pop!_OS desktop
 

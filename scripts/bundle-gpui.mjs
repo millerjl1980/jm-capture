@@ -4,6 +4,7 @@ import * as fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildMacosPackages } from "./build-macos-packages.mjs";
+import { branding } from "./jm-branding.mjs";
 
 const repoRoot = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -26,7 +27,9 @@ export function targetPlatform(target) {
 }
 
 export function mainBinaryName(target) {
-	return targetPlatform(target) === "win32" ? "Cap.exe" : "Cap";
+	return targetPlatform(target) === "win32"
+		? `${branding.BINARY_NAME}.exe`
+		: branding.BINARY_NAME;
 }
 
 export function gpuiBinaryPath(target, profile = "release") {

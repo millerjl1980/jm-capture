@@ -65,7 +65,11 @@ pub enum ExportDestination {
 }
 
 impl ExportDestination {
-    const ALL: &'static [Self] = &[Self::File, Self::Clipboard, Self::Link];
+    const ALL: &'static [Self] = if crate::jm_fork::CLOUD {
+        &[Self::File, Self::Clipboard, Self::Link]
+    } else {
+        &[Self::File, Self::Clipboard]
+    };
 
     fn label(self) -> &'static str {
         match self {
@@ -94,7 +98,7 @@ impl ExportDestination {
     fn from_slug(slug: &str) -> Self {
         match slug {
             "clipboard" => Self::Clipboard,
-            "link" => Self::Link,
+            "link" if crate::jm_fork::CLOUD => Self::Link,
             _ => Self::File,
         }
     }
@@ -1348,6 +1352,13 @@ impl EditorWindow {
                 let default = export_file_name(&pretty_name, ext);
                 let chosen: Result<Option<PathBuf>, String> = match std::env::var_os("CAP_GPUI_AUTO_EXPORT") {
                     Some(path) => Ok(Some(PathBuf::from(path))),
+                    None if !crate::jm_fork::CLOUD => {
+                        let path = crate::jm_fork::export_path(&pretty_name, ext, chrono::Local::now());
+                        match path.parent().map(std::fs::create_dir_all).transpose() {
+                            Ok(_) => Ok(Some(path)),
+                            Err(error) => Err(format!("Couldn't create {}: {error}", crate::jm_fork::exports_dir().display())),
+                        }
+                    }
                     None => {
                         #[cfg(target_os = "macos")]
                         {
@@ -1745,6 +1756,20 @@ impl EditorWindow {
             let chosen: Result<Option<PathBuf>, String> =
                 match std::env::var_os("CAP_GPUI_AUTO_EXPORT") {
                     Some(path) => Ok(Some(PathBuf::from(path))),
+                    None if !crate::jm_fork::CLOUD => {
+                        let path = crate::jm_fork::export_path(
+                            &pretty_name,
+                            extension,
+                            chrono::Local::now(),
+                        );
+                        match path.parent().map(std::fs::create_dir_all).transpose() {
+                            Ok(_) => Ok(Some(path)),
+                            Err(error) => Err(format!(
+                                "Couldn't create {}: {error}",
+                                crate::jm_fork::exports_dir().display()
+                            )),
+                        }
+                    }
                     None => {
                         #[cfg(target_os = "macos")]
                         {
@@ -4920,6 +4945,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "jm fork: covers Cap Cloud destinations that jm_fork::CLOUD turns off"]
     fn links_default_to_social_and_files_keep_the_saved_quality() {
         let saved_before_this_change: ExportPrefs = serde_json::from_str(
             r#"{"format":"Mp4","fps":60,"export_to":"file","resolution":"1080p","compression":"Maximum","custom_bpp":null}"#,
@@ -4969,6 +4995,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "jm fork: covers Cap Cloud destinations that jm_fork::CLOUD turns off"]
     fn a_quality_chosen_on_link_is_kept_for_link_only() {
         let mut ui = ExportUi::from_preferences(ExportPrefs {
             export_to: "file".into(),

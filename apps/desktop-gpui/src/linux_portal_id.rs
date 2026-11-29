@@ -14,7 +14,7 @@ use std::{
     time::Duration,
 };
 
-pub const PORTAL_APP_ID: &str = "so.cap.Cap";
+pub const PORTAL_APP_ID: &str = jm_branding::APP_ID;
 
 static REGISTERED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -31,7 +31,7 @@ fn is_gnome(current_desktop: &str) -> bool {
         .split(':')
         .any(|desktop| desktop.eq_ignore_ascii_case("gnome"))
 }
-const PACKAGED_APP_ID: &str = "Cap";
+const PACKAGED_APP_ID: &str = jm_branding::BINARY_NAME;
 
 /// The app id xdg-desktop-portal reads from a launcher's systemd unit:
 /// `app-[<launcher>-]<id>-<random>.scope` or `app-[<launcher>-]<id>[@<random>].service`.
@@ -261,7 +261,7 @@ mod tests {
         let exec = Path::new(r#"/opt/100% Cap/"beta" $HOME `x`\.AppImage"#);
         assert_eq!(ensure_desktop_entry(&user, &dirs, exec), DesktopEntry::Written);
         assert_eq!(ensure_desktop_entry(&user, &dirs, exec), DesktopEntry::Found);
-        let entry = std::fs::read_to_string(user.join("so.cap.Cap.desktop")).unwrap();
+        let entry = std::fs::read_to_string(user.join(format!("{PORTAL_APP_ID}.desktop"))).unwrap();
         assert!(entry.contains("NoDisplay=true"));
         assert!(entry.contains(
             r#"Exec=env "/opt/100%% Cap/\\"beta\\" \\$HOME \\`x\\`\\\\.AppImage""#
@@ -270,7 +270,7 @@ mod tests {
         // An entry a package installed wins: nothing is written for the user.
         let packaged = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(packaged.path().join("applications")).unwrap();
-        std::fs::write(packaged.path().join("applications/so.cap.Cap.desktop"), "x").unwrap();
+        std::fs::write(packaged.path().join(format!("applications/{PORTAL_APP_ID}.desktop")), "x").unwrap();
         let home = tempfile::tempdir().unwrap();
         let (user, dirs) = application_dirs(
             Some(home.path().join("data").into_os_string()),
@@ -279,7 +279,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(ensure_desktop_entry(&user, &dirs, exec), DesktopEntry::Found);
-        assert!(!user.join("so.cap.Cap.desktop").exists());
+        assert!(!user.join(format!("{PORTAL_APP_ID}.desktop")).exists());
 
         // Without a home there is nowhere safe to write.
         assert!(application_dirs(None, None, None).is_none());

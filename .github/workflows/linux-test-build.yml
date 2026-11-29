@@ -29,6 +29,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Fork checks
+        run: |
+          node scripts/apply-branding.mjs --check
+          ./scripts/check-cloud-free.sh
+
       - name: Install Linux desktop dependencies
         uses: ./.github/actions/install-desktop-deps
 
@@ -127,9 +132,17 @@ jobs:
           out="$RUNNER_TEMP/linux-packages"
           bundle="apps/desktop-gpui/target/$TARGET/release/bundle"
           mkdir -p "$out"
-          cp "$bundle"/deb/*.deb "$bundle"/appimage/*.AppImage TESTING.md "$out/"
+          for file in "$bundle"/deb/*.deb "$bundle"/appimage/*.AppImage; do
+            name="$(basename "$file")"
+            cp "$file" "$out/${name// /-}"
+          done
+          cp TESTING.md "$out/"
           cd "$out"
           sha256sum *.deb *.AppImage | tee SHA256SUMS
+          deb="$(ls *.deb)"
+          dpkg-deb -f "$deb" Package Version Conflicts Depends
+          dpkg-deb -c "$deb" | grep -E 'usr/bin/|applications/|icons/hicolor/128'
+          dpkg-deb --fsys-tarfile "$deb" | tar -xO --wildcards '*usr/share/applications/*.desktop'
 
       - name: Upload packages
         uses: actions/upload-artifact@v4

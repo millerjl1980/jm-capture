@@ -124,6 +124,9 @@ pub fn credentials() -> Result<(String, String), CloudError> {
 }
 
 pub fn client(total: Option<Duration>) -> Result<reqwest::Client, CloudError> {
+    if !crate::jm_fork::CLOUD {
+        return Err(CloudError::NotSignedIn);
+    }
     // A long request waits for its answer as long as it may take in all.
     let read = total.map_or(Duration::from_secs(60), |t| t.max(Duration::from_secs(60)));
     let mut builder = reqwest::Client::builder()

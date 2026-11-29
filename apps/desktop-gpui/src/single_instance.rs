@@ -295,16 +295,18 @@ fn is_cap_gpui(pid: i32) -> bool {
 }
 
 fn is_cap_gpui_image(path: &Path) -> bool {
-    #[cfg(windows)]
-    const IMAGE_NAMES: [&str; 2] = ["Cap.exe", "cap-gpui.exe"];
-    #[cfg(not(windows))]
-    const IMAGE_NAMES: [&str; 2] = ["Cap", "cap-gpui"];
+    const IMAGE_NAMES: [&str; 2] = [jm_branding::BINARY_NAME, "cap-gpui"];
 
     let Some(name) = path.file_name().and_then(std::ffi::OsStr::to_str) else {
         return false;
     };
     #[cfg(target_os = "linux")]
     let name = name.strip_suffix(" (deleted)").unwrap_or(name);
+    #[cfg(windows)]
+    let name = name
+        .strip_suffix(".exe")
+        .or_else(|| name.strip_suffix(".EXE"))
+        .unwrap_or(name);
     IMAGE_NAMES
         .iter()
         .any(|image| name.eq_ignore_ascii_case(image))
@@ -1810,12 +1812,12 @@ mod tests {
     #[test]
     fn gpui_process_image_must_match_exactly() {
         #[cfg(windows)]
-        let names = ["cap-gpui.exe", "Cap.exe"];
+        let names = ["cap-gpui.exe".to_string(), format!("{}.exe", jm_branding::BINARY_NAME)];
         #[cfg(not(windows))]
-        let names = ["cap-gpui", "Cap"];
+        let names = ["cap-gpui".to_string(), jm_branding::BINARY_NAME.to_string()];
 
-        for name in names {
-            assert!(is_cap_gpui_image(Path::new(name)));
+        for name in &names {
+            assert!(is_cap_gpui_image(Path::new(name.as_str())));
             assert!(is_cap_gpui_image(Path::new(&name.to_ascii_uppercase())));
         }
         assert!(!is_cap_gpui_image(Path::new("not-cap-gpui")));
