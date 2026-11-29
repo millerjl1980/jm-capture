@@ -276,6 +276,21 @@ export async function renameBrandedDesktopEntries(root, directories) {
 		const to = path.join(directory, `${branding.BINARY_NAME}.desktop`);
 		if (from === to) continue;
 		const stats = await lstat(path.join(root, from)).catch(() => null);
+		if (stats?.isSymbolicLink()) {
+			// An AppDir's top-level entry links to usr/share/applications; keep
+			// the link pointing at the renamed file.
+			const target = await readlink(path.join(root, from));
+			const renamedTarget = path.join(
+				path.dirname(target),
+				path.basename(target) === `${branding.APP_NAME}.desktop`
+					? `${branding.BINARY_NAME}.desktop`
+					: path.basename(target),
+			);
+			await rm(path.join(root, from));
+			await symlink(renamedTarget, path.join(root, to));
+			renamed.push({ from, to });
+			continue;
+		}
 		if (!stats?.isFile()) continue;
 		await rename(path.join(root, from), path.join(root, to));
 		renamed.push({ from, to });
