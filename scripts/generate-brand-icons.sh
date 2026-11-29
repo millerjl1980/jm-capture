@@ -41,6 +41,13 @@ for name in logo-full logo-full-dark; do
 	} > "$app/assets/icons/$name.svg"
 done
 
+# The onboarding wordmark: the mark centered on a 120x40 canvas.
+{
+	echo '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40" fill="none"><g transform="translate(40 0)">'
+	sed -e '1d' -e '$d' "$mark"
+	echo '</g></svg>'
+} > "$app/assets/icons/wordmark.svg"
+
 png "$mark" 96 "$work/installer-mark.png"
 convert -size 164x314 xc:'#0F4C5C' "$work/installer-mark.png" -gravity center -geometry +0-30 -composite \
 	BMP3:"$app/packaging/windows/nsis-sidebar.bmp"
