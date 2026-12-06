@@ -1,0 +1,64 @@
+name: Release
+
+# Push a tag vX.Y.Z (matching branding/VERSION) to build the Linux and Windows
+# installers and attach them to a draft GitHub Release. Check the draft, then
+# publish it on GitHub. See INSTALL.md ("Making a release").
+on:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-desktop.yml
+    with:
+      expect-tag: ${{ github.ref_name }}
+      retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          ls -la
+          sha256sum *.deb *.AppImage *.exe | tee SHA256SUMS
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          {
+            echo "JM Capture ${TAG#v}, a modified fork of [Cap](https://github.com/CapSoftware/Cap) (AGPLv3). Source: this tag."
+            echo
+            echo "| File | For |"
+            echo "|---|---|"
+            for f in dist/*.deb; do echo "| \`$(basename "$f")\` | Pop!_OS / Ubuntu 22.04+ (recommended) |"; done
+            for f in dist/*.AppImage; do echo "| \`$(basename "$f")\` | Other Linux distributions, no install |"; done
+            for f in dist/*.exe; do echo "| \`$(basename "$f")\` | Windows 10/11 installer (unsigned) |"; done
+            echo
+            echo "The Windows installer is not code-signed. SmartScreen shows \"Windows protected your PC\": click **More info**, then **Run anyway**."
+            echo
+            echo "Install, update and uninstall steps: [INSTALL.md](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/INSTALL.md)."
+          } > notes.md
+          gh release create "$TAG" dist/*.deb dist/*.AppImage dist/*.exe dist/SHA256SUMS \
+            --draft --verify-tag --title "JM Capture ${TAG#v}" --notes-file notes.md

@@ -1,0 +1,296 @@
+name: Build desktop
+
+# Builds the JM Capture installers: Linux .deb + AppImage (on Ubuntu 22.04,
+# glibc 2.35, so they run on Pop!_OS 22.04 and newer) and the Windows NSIS
+# installer (unsigned). Called by test-build.yml and release.yml. Steps follow
+# upstream's desktop-release.yml without Cap's signing, CrabNebula and
+# analytics steps.
+on:
+  workflow_call:
+    inputs:
+      expect-tag:
+        description: "Release tag that must match branding/VERSION (empty for test builds)"
+        type: string
+        default: ""
+      retention-days:
+        type: number
+        default: 14
+
+jobs:
+  linux:
+    name: Linux (.deb + AppImage)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    env:
+      TARGET: x86_64-unknown-linux-gnu
+      BUNDLE: apps/desktop-gpui/target/x86_64-unknown-linux-gnu/release/bundle
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fork checks
+        run: |
+          node scripts/apply-branding.mjs --check
+          ./scripts/check-cloud-free.sh
+          node --test scripts/stamp-fork-version.test.mjs
+
+      - name: Install Linux desktop dependencies
+        uses: ./.github/actions/install-desktop-deps
+
+      - name: Rust setup
+        uses: dtolnay/rust-toolchain@1.88.0
+        with:
+          targets: ${{ env.TARGET }}
+
+      # Caches saved on jm/main are readable by every branch and tag, so
+      # test builds of jm/main keep release builds warm.
+      - uses: ./.github/actions/setup-rust-cache
+        with:
+          target: ${{ env.TARGET }}
+          prefix-key: v1-rust-release-ubuntu-22.04
+          save-cache: true
+          cache-on-failure: true
+          workspaces: |
+            . -> target
+            apps/desktop-gpui -> target
+
+      # After the cache step, so the stamped version never changes its key.
+      - name: Stamp fork version
+        id: version
+        run: node scripts/stamp-fork-version.mjs ${{ inputs.expect-tag != '' && format('--expect-tag {0}', inputs.expect-tag) || '' }}
+
+      - uses: ./.github/actions/setup-js
+
+      - name: Create .env file
+        run: |
+          {
+            echo "NODE_ENV=production"
+            echo "RUST_TARGET_TRIPLE=$TARGET"
+          } > .env
+
+      - name: Run cap-setup
+        run: bun run cap-setup
+        env:
+          RUST_TARGET_TRIPLE: ${{ env.TARGET }}
+
+      - name: Stage PipeWire headers
+        run: |
+          set -euo pipefail
+          dir="$(bash scripts/stage-pipewire-headers.sh "$RUNNER_TEMP/pipewire-headers")"
+          echo "PKG_CONFIG_PATH=$dir${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
+
+      - name: Build desktop binaries
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+        run: ./scripts/build-desktop-binaries.sh "$TARGET"
+
+      - name: Increase swap space
+        run: |
+          sudo swapoff /mnt/swapfile 2>/dev/null || true
+          sudo rm -f /mnt/swapfile
+          sudo fallocate -l 16G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+
+      - name: Build fallback libva
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/fallback-libva"
+          mkdir -p "$out"
+          docker run --rm \
+            --volume "${{ github.workspace }}/scripts:/scripts:ro" \
+            --volume "$out:/out" \
+            ubuntu:22.04@sha256:b682e31336cc8e0a73ed91ab32b7a95e32591c5ff09994490a20accf9b3600f9 \
+            bash -c 'set -euo pipefail
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get -o Acquire::Retries=4 update -qq
+              apt-get -o Acquire::Retries=4 install -y -qq --no-install-recommends \
+                build-essential ca-certificates curl dpkg-dev debhelper meson ninja-build pkg-config \
+                libdrm-dev libgl-dev libwayland-dev libx11-dev libx11-xcb-dev libxcb-dri3-dev \
+                libxcb1-dev libxext-dev libxfixes-dev > /dev/null
+              dir="$(bash /scripts/build-fallback-libva.sh /tmp/libva | tail -n1)"
+              cp -a "$dir"/libva.so.2* "$dir"/libva-drm.so.2* /out/'
+          echo "CAP_APPIMAGE_LIBVA_DIR=$out" >> "$GITHUB_ENV"
+
+      # The packaging scripts always sign updater artifacts. The app's updater
+      # is switched off (src/jm_fork.rs), so a throwaway key signs them and the
+      # .sig files are not published.
+      - name: Generate throwaway updater key
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/tauri signer generate --ci -w "$RUNNER_TEMP/updater.key" -p ""
+          {
+            echo "TAURI_SIGNING_PRIVATE_KEY<<KEY_EOF"
+            printf "%s\n" "$(cat "$RUNNER_TEMP/updater.key")"
+            echo "KEY_EOF"
+            echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD="
+          } >> "$GITHUB_ENV"
+
+      - name: Build packages
+        env:
+          CI: false
+          LD_LIBRARY_PATH: ${{ github.workspace }}/apps/desktop-gpui/target/x86_64-unknown-linux-gnu/release:${{ github.workspace }}/target/native-deps/lib
+        run: node scripts/build-linux-packages.mjs "$TARGET" --verbose
+
+      - name: Stage artifact
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/linux-packages"
+          mkdir -p "$out"
+          for file in "$BUNDLE"/deb/*.deb "$BUNDLE"/appimage/*.AppImage; do
+            name="$(basename "$file")"
+            cp "$file" "$out/${name// /-}"
+          done
+          cd "$out"
+          ls -la
+          test "$(ls *.deb | wc -l)" -eq 1
+          test "$(ls *.AppImage | wc -l)" -eq 1
+          deb="$(ls *.deb)"
+          dpkg-deb -f "$deb" Package Version Conflicts Depends
+          test "$(dpkg-deb -f "$deb" Version)" = "${{ steps.version.outputs.version }}"
+          dpkg-deb -c "$deb" | grep -E 'usr/bin/|applications/|icons/hicolor/128'
+          dpkg-deb --fsys-tarfile "$deb" | tar -xO --wildcards '*usr/share/applications/*.desktop'
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          retention-days: ${{ inputs.retention-days }}
+          compression-level: 0
+          path: ${{ runner.temp }}/linux-packages/
+
+  windows:
+    name: Windows (NSIS installer)
+    runs-on: windows-2022
+    timeout-minutes: 300
+    env:
+      TARGET: x86_64-pc-windows-msvc
+      BUNDLE: apps/desktop-gpui/target/x86_64-pc-windows-msvc/release/bundle
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Rust setup
+        uses: dtolnay/rust-toolchain@1.88.0
+        with:
+          targets: ${{ env.TARGET }}
+
+      - uses: ./.github/actions/setup-rust-cache
+        with:
+          target: ${{ env.TARGET }}
+          prefix-key: v1-rust-release
+          save-cache: true
+          cache-on-failure: true
+          workspaces: |
+            . -> target
+            apps/desktop-gpui -> target
+
+      - name: Stamp fork version
+        id: version
+        run: node scripts/stamp-fork-version.mjs ${{ inputs.expect-tag != '' && format('--expect-tag {0}', inputs.expect-tag) || '' }}
+
+      - uses: ./.github/actions/setup-js
+
+      - name: Create .env file
+        run: |
+          {
+            echo "NODE_ENV=production"
+            echo "RUST_TARGET_TRIPLE=$TARGET"
+          } > .env
+
+      - name: Run cap-setup
+        run: bun run cap-setup
+        env:
+          RUST_TARGET_TRIPLE: ${{ env.TARGET }}
+
+      - name: Build desktop binaries
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+        run: ./scripts/build-desktop-binaries.sh "$TARGET"
+
+      # Upstream's link ran out of commit on the 16 GB runner without this.
+      - name: Increase pagefile size
+        uses: al-cheb/configure-pagefile-action@a3b6ebd6b634da88790d9c58d4b37a7f4a7b8708 # v1.4
+        with:
+          minimum-size: 16GB
+          maximum-size: 24GB
+          disk-root: "D:"
+
+      - name: Generate throwaway updater key
+        run: |
+          set -euo pipefail
+          bun x tauri signer generate --ci -w "$RUNNER_TEMP/updater.key" -p ""
+          {
+            echo "TAURI_SIGNING_PRIVATE_KEY<<KEY_EOF"
+            printf "%s\n" "$(cat "$RUNNER_TEMP/updater.key")"
+            echo "KEY_EOF"
+            echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD="
+          } >> "$GITHUB_ENV"
+
+      - name: Build installer
+        env:
+          CI: false
+          RUST_TARGET_TRIPLE: ${{ env.TARGET }}
+        run: node scripts/bundle-gpui.mjs "$TARGET" --bundles nsis
+
+      - name: Verify installer contents
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem -Path "$env:BUNDLE/nsis" -Filter *.exe)
+          if ($installers.Count -ne 1) {
+            throw "Expected one NSIS installer, found $($installers.Count)."
+          }
+          $sevenZip = Get-Command 7z -ErrorAction Stop
+          $requiredFiles = @(
+            "jm-capture.exe", "cap-muxer.exe", "cap-cli.exe",
+            "avcodec-61.dll", "avdevice-61.dll", "avfilter-10.dll", "avformat-61.dll",
+            "avutil-59.dll", "swresample-5.dll", "swscale-8.dll",
+            "dxcompiler.dll", "dxil.dll", "onnxruntime.dll",
+            "vcruntime140.dll"
+          )
+          $contents = & $sevenZip.Source l -slt $installers[0].FullName
+          if ($LASTEXITCODE -ne 0) { throw "Could not inspect $($installers[0].Name)." }
+          $missing = @($requiredFiles | Where-Object { $contents -notcontains "Path = $_" })
+          if ($missing.Count -gt 0) {
+            ($contents | Select-String '^Path = ') | ForEach-Object { $_.Line }
+            throw "Installer is missing: $($missing -join ', ')"
+          }
+          foreach ($forbidden in @("Cap.exe", "cap-gpui.exe")) {
+            if ($contents -contains "Path = $forbidden") { throw "Installer unexpectedly bundles $forbidden." }
+          }
+          Write-Host "Installer contents OK: $($installers[0].Name)"
+
+      - name: Stage artifact
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/windows-installer"
+          mkdir -p "$out"
+          for file in "$BUNDLE"/nsis/*.exe; do
+            name="$(basename "$file")"
+            cp "$file" "$out/${name// /-}"
+          done
+          ls -la "$out"
+          case "$(ls "$out")" in
+            *"_${{ steps.version.outputs.version }}_"*) ;;
+            *) echo "Installer name does not carry version ${{ steps.version.outputs.version }}" >&2; exit 1 ;;
+          esac
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          retention-days: ${{ inputs.retention-days }}
+          compression-level: 0
+          path: ${{ runner.temp }}/windows-installer/
