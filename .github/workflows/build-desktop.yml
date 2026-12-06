@@ -37,7 +37,7 @@ jobs:
         run: |
           node scripts/apply-branding.mjs --check
           ./scripts/check-cloud-free.sh
-          node --test scripts/stamp-fork-version.test.mjs
+          node --test scripts/stamp-fork-version.test.mjs scripts/finalize-linux-appimage.test.mjs
 
       - name: Install Linux desktop dependencies
         uses: ./.github/actions/install-desktop-deps
