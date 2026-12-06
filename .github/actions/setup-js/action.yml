@@ -13,7 +13,7 @@ runs:
       with:
         bun-version: 1.4.4
 
-    # Saved from main only: a cache saved on a PR ref is invisible to every
+    # Saved from jm/main (the fork's default branch) only: a cache saved on a PR ref is invisible to every
     # other PR and still counts against the repository cache quota.
     - name: Restore Bun packages
       id: bun-cache
@@ -41,7 +41,7 @@ runs:
         done
 
     - name: Save Bun packages
-      if: ${{ github.ref == 'refs/heads/main' && steps.bun-cache.outputs.cache-hit != 'true' }}
+      if: ${{ github.ref == 'refs/heads/jm/main' && steps.bun-cache.outputs.cache-hit != 'true' }}
       continue-on-error: true
       uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
       with:

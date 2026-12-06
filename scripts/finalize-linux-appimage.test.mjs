@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
 	chmod,
+	lstat,
 	mkdir,
 	mkdtemp,
 	readdir,
@@ -19,6 +20,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { branding } from "./jm-branding.mjs";
 import {
 	directAppRunWrapper,
 	fallbackLibvaDirectory,
@@ -27,6 +29,7 @@ import {
 	findConflictingLibraries,
 	isolateBundledLibva,
 	preserveAppImageWorkingDirectory,
+	normalizeAppDirModes,
 	relativizeDirIcon,
 	removeWebviewRuntime,
 	selectAppImageGtkBackend,
@@ -900,7 +903,7 @@ async function directAppDir(root) {
 	const appDir = path.join(root, "Cap's AppDir");
 	await mkdir(path.join(appDir, "usr/bin"), { recursive: true });
 	await writeFile(
-		path.join(appDir, "usr/bin/Cap"),
+		path.join(appDir, "usr/bin", branding.BINARY_NAME),
 		`#!/bin/sh
 printf '%s\\0' "$PWD" "\${OWD-unset}" "\${LD_LIBRARY_PATH-unset}" "\${PATH%%:*}" "\${XDG_DATA_DIRS%%:*}" "\${PYTHONHOME-unset}" "$@"
 exit 23
@@ -1057,5 +1060,28 @@ test("the pinned fallback libva is checked before it is unpacked", async (t) => 
 	);
 	for (const { url } of fallbackLibvaPackages) {
 		assert.match(url, /libva(-drm)?2_2\.23\.0-1ubuntu1_amd64\.deb$/);
+	}
+});
+
+test("normalizeAppDirModes opens owner-only directories and files", async () => {
+	const root = await mkdtemp(path.join(tmpdir(), "appdir-modes-"));
+	try {
+		const icons = path.join(root, "usr/share/icons");
+		await mkdir(icons, { recursive: true, mode: 0o700 });
+		await chmod(path.join(root, "usr"), 0o700);
+		await chmod(path.join(root, "usr/share"), 0o700);
+		await chmod(icons, 0o700);
+		await writeFile(path.join(icons, "a.png"), "x", { mode: 0o600 });
+		await writeFile(path.join(root, "AppRun"), "#!/bin/sh\n", { mode: 0o700 });
+		await symlink("usr/share/icons/a.png", path.join(root, ".DirIcon"));
+		await normalizeAppDirModes(root);
+		const mode = async (p) => (await stat(path.join(root, p))).mode & 0o777;
+		assert.equal(await mode("usr"), 0o755);
+		assert.equal(await mode("usr/share/icons"), 0o755);
+		assert.equal(await mode("usr/share/icons/a.png"), 0o644);
+		assert.equal(await mode("AppRun"), 0o755);
+		assert.equal((await lstat(path.join(root, ".DirIcon"))).isSymbolicLink(), true);
+	} finally {
+		await rm(root, { recursive: true, force: true });
 	}
 });

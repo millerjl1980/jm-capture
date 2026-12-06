@@ -1,3 +1,7 @@
+> **This is JM Capture**, a modified fork of [Cap](https://github.com/CapSoftware/Cap) (AGPLv3), rebranded and with Cap's cloud, updater and telemetry removed. It is not affiliated with Cap Software. See [NOTICE.md](NOTICE.md).
+> **Install:** download from [Releases](https://github.com/millerjl1980/jm-capture/releases) and follow [INSTALL.md](INSTALL.md). The Windows installer is unsigned: when SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
+> The rest of this README is upstream's and describes Cap.
+
 <p align="center">
 	<img width="150" height="150" src="https://github.com/CapSoftware/Cap/blob/main/apps/desktop-gpui/icons/Square310x310Logo.png" alt="Cap logo">
 </p>

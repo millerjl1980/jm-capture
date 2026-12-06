@@ -596,6 +596,25 @@ export async function removeWebviewRuntime(
 	return removed;
 }
 
+// The AppImage is run by users other than the one who built it, so every
+// directory must be 0755 and every file world-readable (executables 0755).
+// appimagetool now refuses an AppDir with owner-only (0700) directories,
+// which the extracted squashfs-root can contain. Symlinks are left alone.
+export async function normalizeAppDirModes(directory) {
+	const info = await lstat(directory);
+	if (info.isSymbolicLink()) return;
+	if (info.isDirectory()) {
+		await chmod(directory, 0o755);
+		for (const entry of await readdir(directory)) {
+			await normalizeAppDirModes(path.join(directory, entry));
+		}
+		return;
+	}
+	if (info.isFile()) {
+		await chmod(directory, info.mode & 0o100 ? 0o755 : 0o644);
+	}
+}
+
 export async function relativizeDirIcon(appDir) {
 	const icon = path.join(appDir, ".DirIcon");
 	const target = await readlink(icon).catch(() => null);
@@ -702,6 +721,7 @@ export async function finalizeLinuxAppImage(
 		}
 		await relativizeDirIcon(appDir);
 		await preserveAppImageWorkingDirectory(appDir, { direct: !webview });
+		await normalizeAppDirModes(appDir);
 		const output = path.join(work, path.basename(image));
 		await run(
 			outputPlugin,

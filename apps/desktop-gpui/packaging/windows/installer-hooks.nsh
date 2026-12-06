@@ -44,7 +44,7 @@ SetCompressorDictSize 128
     Pop $0
     Pop $1
     ${If} $0 == 2
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Cap's command line tool is still running, for example a recording started with cap record or an export. Stop it, then click Retry." /SD IDCANCEL IDRETRY ${CapToolsCheck}
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${PRODUCTNAME}'s command line tool is still running, for example a recording started with cap record or an export. Stop it, then click Retry." /SD IDCANCEL IDRETRY ${CapToolsCheck}
       Abort "${ABORT_TEXT}"
     ${EndIf}
   ${EndIf}
@@ -59,7 +59,7 @@ SetCompressorDictSize 128
 !macro NSIS_HOOK_PREINSTALL
   !insertmacro CheckIfAppIsRunning "cap-gpui.exe" "${PRODUCTNAME}"
   !insertmacro EndCapMcpServers
-  !insertmacro WaitForCapCommandLineTools "Cap was not updated because its command line tool is still running."
+  !insertmacro WaitForCapCommandLineTools "${PRODUCTNAME} was not updated because its command line tool is still running."
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
@@ -70,5 +70,5 @@ SetCompressorDictSize 128
 
 !macro NSIS_HOOK_PREUNINSTALL
   !insertmacro EndCapMcpServers
-  !insertmacro WaitForCapCommandLineTools "Cap was not uninstalled because its command line tool is still running."
+  !insertmacro WaitForCapCommandLineTools "${PRODUCTNAME} was not uninstalled because its command line tool is still running."
 !macroend

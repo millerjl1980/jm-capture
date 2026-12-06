@@ -1,0 +1,19 @@
+name: Test build
+
+# Test installers for every push to a phase branch, attached to the workflow
+# run (not a release). Builds of jm/main also keep the Rust and Bun caches
+# warm: GitHub only lets tag builds read caches saved on the default branch.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "jm/main"
+      - "jm/phase-*"
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-desktop.yml

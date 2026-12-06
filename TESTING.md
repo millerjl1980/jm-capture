@@ -11,6 +11,38 @@ echo "$XDG_CURRENT_DESKTOP / $XDG_SESSION_TYPE"
 cat /etc/os-release | grep PRETTY_NAME
 ```
 
+## Phase 3: release installers
+
+Test the files from the **draft release** (GitHub → Releases → *JM Capture 0.1.0* draft → Assets), not a workflow artifact. Report pass/fail per line.
+
+### Pop!_OS
+
+The Phase 2 test build is version 0.6.3, newer than the release's 0.1.0, so remove it first (recordings stay):
+
+```bash
+sudo apt remove jm-capture
+cd ~/Downloads
+sha256sum --ignore-missing -c SHA256SUMS
+sudo apt install ./JM-Capture_0.1.0_amd64.deb
+```
+
+1. [ ] `apt` installs without errors; **JM Capture** with the JM icon is in the app menu.
+2. [ ] About / Settings shows version **0.1.0**.
+3. [ ] Quick smoke test: one region recording with webcam + mic, export, the MP4 lands in `~/Videos/JM Capture/` and plays.
+4. [ ] Your Phase 2 recordings are still in the recordings list.
+5. [ ] Optional: `chmod +x JM-Capture_0.1.0_amd64.AppImage && ./JM-Capture_0.1.0_amd64.AppImage` launches.
+6. [ ] `sudo apt remove jm-capture`: menu entry and `/usr/bin/jm-capture` are gone (`ls /usr/bin/jm-capture /usr/share/applications/jm-capture.desktop` → not found); `~/.local/share/dev.justinmiller.capture` is still there. Reinstall afterwards to keep using it.
+
+### Windows 11
+
+1. [ ] Download `JM-Capture_0.1.0_x64-setup.exe`. SmartScreen warns; **More info → Run anyway** installs without an admin prompt.
+2. [ ] **JM Capture** is in the Start menu with the JM icon and launches; no sign-in screen.
+3. [ ] Record full screen + webcam + mic (or without webcam if none), export; the MP4 lands in `Videos\JM Capture\` and plays.
+4. [ ] Run the installer again: it updates in place (asks to close the app if running).
+5. [ ] Settings → Apps → JM Capture → Uninstall, tick **Delete the application data**: the Start menu entry, `%LOCALAPPDATA%\JM Capture` and `%APPDATA%\dev.justinmiller.capture` are gone.
+
+Your PC has no working GPU, so expect software encoding (higher CPU); note if recording or export fails outright.
+
 ## Phase 2: JM Capture (rebranded, no cloud)
 
 ### Install

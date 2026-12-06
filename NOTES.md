@@ -52,6 +52,11 @@ Do not install `ffmpeg` or `libav*-dev` from apt: the build must link the FFmpeg
 - **Sidecars keep upstream names** (`cap-cli`, `cap-muxer` in `/usr/bin`, private libraries in `/usr/lib/cap`). The app and upstream's build scripts look them up by those names in several places. Because the paths collide with the official `cap` package, the fork's `.deb` declares `Conflicts: cap`.
 - **Export goes straight to a folder** instead of a Save dialog: `~/Videos/JM Capture/<YYYYMMDD-HHMMSS>-<slug>.mp4`. On Justin's Pop!_OS the dialog never opened and exports silently landed inside the `.cap` bundle.
 
+- **Windows installer is NSIS only, no MSI** (Phase 3). The spec allows either; upstream's Windows packaging, installer hooks and branding images are all NSIS, and NSIS installs per user without an admin prompt.
+- **No vcpkg cache** (Phase 3). The spec asks to cache vcpkg, but nothing in the build uses vcpkg (FFmpeg comes from `scripts/setup.js`). Rust (`swatinem/rust-cache`) and Bun packages are cached.
+- **Releases are drafts** (Phase 3). The tag build creates a draft release; Justin tests its files and publishes it. Nothing is downloadable by the public until then.
+- **The fork has its own version** (`branding/VERSION`, starting at 0.1.0). Committed `Cargo.toml`s keep upstream's version (0.6.3) to keep syncs clean; CI stamps the fork version in at build time. Test builds from before Phase 3 were 0.6.3, so they must be uninstalled before installing 0.1.0.
+
 ## Phase 2: rebrand and de-cloud
 
 ### Where the brand lives
@@ -81,12 +86,24 @@ To rename later: edit `branding/branding.env` (and the SVGs), run `node scripts/
 - **Stop shortcut for full-screen and area recordings (Linux/X11):** the app now uses your "Stop recording" shortcut from Settings → Shortcuts when one is set, and falls back to Ctrl+Shift+F9. The on-screen hint names the active key and where to change it.
 - **Exports:** see the folder deviation above.
 
+## Phase 3: installers and releases
+
+- `.github/workflows/build-desktop.yml` (reusable) builds both OSes:
+  - **Linux** on `ubuntu-22.04`: `.deb` + AppImage, as in Phases 1–2.
+  - **Windows** on `windows-2022`: `bundle-gpui.mjs --bundles nsis` gives `JM-Capture_<version>_x64-setup.exe`, unsigned (no SignPath). A step lists the installer's contents with 7-Zip and fails if `jm-capture.exe`, the sidecars or the FFmpeg/DXC/ONNX/VC runtime DLLs are missing.
+  - Both stamp `branding/VERSION` into the manifests after the cache step (`scripts/stamp-fork-version.mjs`) and sign updater artifacts with a throwaway key; `.sig` files are not published.
+- `test-build.yml`: pushes to `jm/phase-*` and `jm/main` (and manual runs). Artifacts `linux-packages` and `windows-installer` stay on the run for 14 days.
+- `release.yml`: tag `v*` → build with `--expect-tag` (tag must equal `v` + `branding/VERSION`) → draft GitHub Release with the `.deb`, AppImage, `.exe` and `SHA256SUMS`.
+- **Caches:** GitHub only lets a tag build read caches saved on the default branch, so `jm/main` builds exist mainly to keep the release cache warm. `setup-js` now saves the Bun cache from `jm/main` (upstream saved it from `main`). Repo cache quota is 10 GB; the Linux release cache is ~2 GB, Windows likely more; older phase-branch caches get evicted first.
+- Windows installer text: upstream's NSIS hook messages said "Cap"; they now use `${PRODUCTNAME}`. The sidecars keep their upstream names (`cap-cli.exe`, `cap-muxer.exe`), like on Linux.
+- Install / update / uninstall steps for users: `INSTALL.md`. Release steps: `INSTALL.md` → "Making a release".
+
 ## Pop!_OS desktop
 
 **Pop!_OS 22.04 (Ubuntu jammy base, glibc 2.35), GNOME, X11** (`pop:GNOME / x11`, checked 2026-11-28).
 
 - Packages must be built on Ubuntu 22.04. The first sandbox `.deb` was built on 24.04 and failed on launch with `GLIBC_2.39 not found`. Upstream's deb finalizer (`verifyDebGlibc`) catches exactly this; don't skip it.
-- Builds therefore come from `.github/workflows/linux-test-build.yml` on `ubuntu-22.04`, which compiles against Ubuntu 24.04's PipeWire headers (`scripts/stage-pipewire-headers.sh`) and links 22.04's libpipewire, as upstream does.
+- Builds therefore come from `.github/workflows/build-desktop.yml` (called by `test-build.yml` and `release.yml`) on `ubuntu-22.04`, which compiles against Ubuntu 24.04's PipeWire headers (`scripts/stage-pipewire-headers.sh`) and links 22.04's libpipewire, as upstream does.
 - X11 session: capture goes through X11 directly, so there is no portal picker. Wayland portal capture stays untested until Justin uses a Wayland session.
 
 ### Phase 1 results (stock build from CI run 46097817085, 2026-11-28)
@@ -109,4 +126,5 @@ Collected as phases go; the final checklist is assembled in Phase 6.
 - [x] Enable GitHub Actions on the fork (Settings → Actions → General → Allow all actions; then confirm on the Actions tab).
 - [x] Run the Phase 1 test checklist on Pop!_OS and report results.
 - [ ] Optional: `sudo apt install gstreamer1.0-libav` so GNOME Videos plays exports.
-- [ ] Windows: run `scripts/windows-setup.ps1` once a Windows sandbox exists.
+- [ ] Windows: run `scripts/windows-setup.ps1` once a Windows sandbox exists (optional now that CI builds the installer).
+- [ ] Phase 3: after merging, tag `v0.1.0` on `jm/main`, run the TESTING.md Phase 3 checklist on the draft release's files (Pop!_OS and Windows 11), then publish the release.
