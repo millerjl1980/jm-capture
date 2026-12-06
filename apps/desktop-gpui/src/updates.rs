@@ -241,6 +241,17 @@ fn set_status(status: UpdateStatus, cx: &mut App) {
 }
 
 pub(crate) fn check_manually(cx: &mut App) {
+    if !crate::jm_fork::UPDATES {
+        cx.spawn(async move |_| {
+            crate::platform::activate_app();
+            crate::platform::alert_dialog(
+                tr::dialog::update::title(),
+                &crate::jm_fork::updates_disabled(),
+            );
+        })
+        .detach();
+        return;
+    }
     if !cx.has_global::<UpdateScheduler>() {
         return;
     }
@@ -440,6 +451,11 @@ pub(crate) fn schedule_startup_check(cx: &mut App) {
     #[cfg(not(debug_assertions))]
     if std::env::var_os("CAP_GPUI_UPDATE_SIMULATION_VERSION").is_some() {
         tracing::warn!("CAP_GPUI_UPDATE_SIMULATION_VERSION is ignored in release builds");
+    }
+    if !crate::jm_fork::UPDATES {
+        tracing::info!("updater disabled in this fork");
+        drop(requests);
+        return;
     }
 
     cx.spawn(async move |cx| {

@@ -3,11 +3,27 @@
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+/// A `&'static str` built from the fork's brand name (`branding/branding.env`):
+/// `branded!()` is the name, `branded!("Settings")` appends a word, and
+/// `branded!(prefix "Welcome to ")` prepends one.
+macro_rules! branded {
+    () => {
+        env!("JM_BRAND_APP_NAME")
+    };
+    (prefix $prefix:literal) => {
+        concat!($prefix, env!("JM_BRAND_APP_NAME"))
+    };
+    ($suffix:literal) => {
+        concat!(env!("JM_BRAND_APP_NAME"), " ", $suffix)
+    };
+}
+
 mod app_sounds;
 mod app_windows;
 mod assets;
 mod audio_project;
 mod auth;
+mod jm_fork;
 mod automation;
 mod blur_recovery;
 #[cfg(target_os = "macos")]
@@ -494,13 +510,13 @@ fn main() {
                     titlebar: None,
                     #[cfg(target_os = "windows")]
                     titlebar: Some(gpui::TitlebarOptions {
-                        title: Some("Cap".into()),
+                        title: Some(branded!().into()),
                         appears_transparent: true,
                         ..Default::default()
                     }),
                     #[cfg(target_os = "linux")]
                     titlebar: Some(gpui::TitlebarOptions {
-                        title: Some("Cap".into()),
+                        title: Some(branded!().into()),
                         ..Default::default()
                     }),
                     #[cfg(target_os = "linux")]

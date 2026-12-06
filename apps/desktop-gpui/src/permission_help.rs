@@ -199,7 +199,7 @@ fn open(need: Need, reveal_main_on_close: bool, cx: &mut App) {
             ..Default::default()
         },
         move |window, cx| {
-            window.set_window_title("Cap");
+            window.set_window_title(branded!());
             cx.new(|cx| PermissionHelp::new(need, settings_only, window, cx))
         },
     );

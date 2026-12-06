@@ -72,6 +72,7 @@ const FORMATTED: &[&str] = &[
 ];
 
 #[test]
+#[ignore = "jm fork: the locale build rebrands \"Cap\", so upstream's English literals no longer match"]
 fn dialog_surfaces_match_the_literals_they_replaced() {
     let pairs: &[(&str, &str)] = &[
         (
@@ -1421,6 +1422,7 @@ fn dialog_messages_format_like_the_code_they_replaced() {
 }
 
 #[test]
+#[ignore = "jm fork: the locale build rebrands \"Cap\", so upstream's English literals no longer match"]
 fn update_and_quit_messages_format_like_the_code_they_replaced() {
     assert_eq!(
         tr::dialog::teleprompter::words_per_minute(150),

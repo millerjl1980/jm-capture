@@ -15,12 +15,14 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
 	notifyStartupInDesktopEntries,
+	renameBrandedDesktopEntries,
 	runCommand,
 	signUpdaterArtifact,
 	withoutUpdaterSecrets,
 } from "./finalize-linux-appimage.mjs";
+import { branding } from "./jm-branding.mjs";
 
-const DESKTOP_ENTRY = "usr/share/applications/Cap.desktop";
+const DESKTOP_ENTRY = `usr/share/applications/${branding.BINARY_NAME}.desktop`;
 
 export async function withUpdatedChecksums(md5sums, root, files) {
 	const lines = md5sums.split("\n");
@@ -331,6 +333,9 @@ export async function finalizeGpuiDeb(
 		const linked = await linkDuplicateLibraries(
 			path.join(root, "usr", "lib", "cap"),
 		);
+		const renamed = await renameBrandedDesktopEntries(root, [
+			"usr/share/applications",
+		]);
 		const notified = await notifyStartupInDesktopEntries(root, [DESKTOP_ENTRY]);
 		const control = path.join(root, "DEBIAN", "control");
 		await verifyDebGlibc(root, await readFile(control, "utf8"), {
@@ -345,6 +350,12 @@ export async function finalizeGpuiDeb(
 			),
 		);
 		const md5sums = path.join(root, "DEBIAN", "md5sums");
+		if (renamed.length > 0 && (await stat(md5sums).catch(() => null))) {
+			let sums = await readFile(md5sums, "utf8");
+			for (const { from, to } of renamed)
+				sums = sums.replace(`  ${from}\n`, `  ${to}\n`);
+			await writeFile(md5sums, sums);
+		}
 		if (notified.length > 0 && (await stat(md5sums).catch(() => null))) {
 			await writeFile(
 				md5sums,

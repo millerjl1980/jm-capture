@@ -105,6 +105,14 @@ pub enum Page {
 }
 
 impl Page {
+    /// Pages that only talk to Cap's cloud; hidden while `jm_fork::CLOUD` is off.
+    pub fn cloud_only(self) -> bool {
+        matches!(
+            self,
+            Page::Integrations | Page::License | Page::Feedback | Page::Changelog
+        )
+    }
+
     pub const ALL: &'static [Page] = &[
         Page::General,
         Page::Quality,
@@ -1393,7 +1401,7 @@ impl SettingsWindow {
     fn delete_recording(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |_, cx| {
             let confirmed = crate::platform::confirm_dialog(
-                "Cap",
+                branded!(),
                 tr::main::delete_recording_confirm(),
                 tr::common::yes(),
                 tr::common::no(),
@@ -1537,7 +1545,7 @@ impl SettingsWindow {
         let key = crate::app_windows::screenshot_editor_key(&path);
         cx.spawn_in(window, async move |_this, cx| {
             let confirmed = crate::platform::confirm_dialog(
-                "Cap",
+                branded!(),
                 tr::main::delete_screenshot_confirm(),
                 tr::common::yes(),
                 tr::common::no(),
@@ -2130,7 +2138,9 @@ impl SettingsWindow {
                         window.start_window_move();
                     }),
             )
-            .child(self.render_profile(cx))
+            .when(crate::jm_fork::CLOUD, |sidebar| {
+                sidebar.child(self.render_profile(cx))
+            })
             .child(self.render_nav(cx))
             .child(self.render_account(cx))
     }
@@ -2235,7 +2245,7 @@ impl SettingsWindow {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .children(Page::ALL.iter().copied().map(|page| {
+            .children(Page::ALL.iter().copied().filter(|page| crate::jm_fork::CLOUD || !page.cloud_only()).map(|page| {
                 let selected = page == self.page;
                 div()
                     .id(SharedString::from(page.slug()))
@@ -2339,7 +2349,7 @@ impl SettingsWindow {
                     .id("settings-previous-versions")
                     .child(tr::settings::sidebar::previous_versions())
                     .hover(|style| style.text_color(theme.settings_text()))
-                    .on_click(|_, _, cx| cx.open_url("https://cap.so/download/versions")),
+                    .on_click(|_, _, cx| cx.open_url(&format!("{}/releases", jm_branding::REPO_URL))),
             )
             .child(
                 div()
@@ -5850,21 +5860,21 @@ mod tests {
     #[test]
     fn default_exclusions_are_covered_by_title() {
         let default = WindowExclusion {
-            window_title: Some("Cap Camera".into()),
+            window_title: Some(branded!("Camera").into()),
             ..Default::default()
         };
         assert!(covers_default_exclusion(&default, &default));
         assert!(covers_default_exclusion(
             &WindowExclusion {
                 owner_name: Some("Cap".into()),
-                window_title: Some("Cap Camera".into()),
+                window_title: Some(branded!("Camera").into()),
                 ..Default::default()
             },
             &default
         ));
         assert!(!covers_default_exclusion(
             &WindowExclusion {
-                window_title: Some("Cap Settings".into()),
+                window_title: Some(branded!("Settings").into()),
                 ..Default::default()
             },
             &default

@@ -257,7 +257,7 @@ pub fn read_catalogs(dir: &Path) -> Result<Vec<(String, String)>, Vec<String>> {
             continue;
         };
         match std::fs::read_to_string(&path) {
-            Ok(text) => catalogs.push((code.to_string(), text)),
+            Ok(text) => catalogs.push((code.to_string(), jm_branding::rebrand(&text))),
             Err(error) => errors.push(format!("cannot read {}: {error}", path.display())),
         }
     }

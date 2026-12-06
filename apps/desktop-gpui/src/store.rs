@@ -208,11 +208,11 @@ pub struct ExportPrefs {
     pub link_custom_bpp: Option<f32>,
 }
 
-/// `so.cap.desktop`'s app-data dir -- where both stores live.
+/// The fork's app-data dir -- where both stores live.
 ///
-/// The identifier every Cap release has used (`so.cap.desktop`), resolved
-/// the way each OS's app-data convention spells it, so recordings and
-/// settings from 0.6.0 and earlier are found where those builds left them.
+/// JM Capture uses its own identifier (`jm_branding::APP_ID`) so its
+/// recordings and settings never mix with an official Cap install's
+/// `so.cap.desktop`.
 pub fn app_data_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("CAP_GPUI_APP_DATA_DIR")
         && !dir.trim().is_empty()
@@ -228,14 +228,14 @@ pub fn app_data_dir() -> PathBuf {
     #[cfg(target_os = "macos")]
     {
         PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into()))
-            .join("Library/Application Support/so.cap.desktop")
+            .join("Library/Application Support").join(jm_branding::APP_ID)
     }
     #[cfg(target_os = "windows")]
     {
         std::env::var_os("APPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("."))
-            .join("so.cap.desktop")
+            .join(jm_branding::APP_ID)
     }
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
     {
@@ -245,7 +245,7 @@ pub fn app_data_dir() -> PathBuf {
                 PathBuf::from(std::env::var_os("HOME").unwrap_or_else(|| ".".into()))
                     .join(".local/share")
             });
-        base.join("so.cap.desktop")
+        base.join(jm_branding::APP_ID)
     }
 }
 
@@ -1084,15 +1084,15 @@ impl WindowExclusion {
 /// `DEFAULT_EXCLUDED_WINDOW_TITLES` in `general_settings.rs`, which is what
 /// the page's Reset button asks the backend for.
 pub const DEFAULT_EXCLUDED_WINDOW_TITLES: &[&str] = &[
-    "Cap",
-    "Cap Settings",
-    "Cap Recording Controls",
-    "Cap Camera",
-    "Cap Window Capture Occluder",
-    "Cap Capture Area",
-    "Cap Mode Selection",
-    "Cap Recordings Overlay",
-    "Cap Teleprompter",
+    branded!(),
+    branded!("Settings"),
+    branded!("Recording Controls"),
+    branded!("Camera"),
+    branded!("Window Capture Occluder"),
+    branded!("Capture Area"),
+    branded!("Mode Selection"),
+    branded!("Recordings Overlay"),
+    branded!("Teleprompter"),
 ];
 
 pub fn default_excluded_windows() -> Vec<WindowExclusion> {
@@ -4126,10 +4126,10 @@ mod tests {
     #[test]
     fn exclusion_matches_by_each_field_and_owner_title_requires_both() {
         let title = WindowExclusion {
-            window_title: Some("Cap Camera".into()),
+            window_title: Some(branded!("Camera").into()),
             ..Default::default()
         };
-        assert!(title.matches(None, None, Some("Cap Camera")));
+        assert!(title.matches(None, None, Some(branded!("Camera"))));
         assert!(!title.matches(None, None, Some("Other Window")));
         assert!(!title.matches(None, None, None));
 
@@ -4149,13 +4149,13 @@ mod tests {
 
         let owner_and_title = WindowExclusion {
             owner_name: Some("Cap".into()),
-            window_title: Some("Cap Camera".into()),
+            window_title: Some(branded!("Camera").into()),
             ..Default::default()
         };
-        assert!(owner_and_title.matches(None, Some("Cap"), Some("Cap Camera")));
+        assert!(owner_and_title.matches(None, Some("Cap"), Some(branded!("Camera"))));
         assert!(!owner_and_title.matches(None, Some("Cap"), Some("Wrong Title")));
-        assert!(!owner_and_title.matches(None, Some("Wrong Owner"), Some("Cap Camera")));
-        assert!(!owner_and_title.matches(None, None, Some("Cap Camera")));
+        assert!(!owner_and_title.matches(None, Some("Wrong Owner"), Some(branded!("Camera"))));
+        assert!(!owner_and_title.matches(None, None, Some(branded!("Camera"))));
 
         let empty = WindowExclusion::default();
         assert!(!empty.matches(None, None, None));
@@ -4163,7 +4163,7 @@ mod tests {
 
         let bundle_first = WindowExclusion {
             bundle_identifier: Some("com.cap.desktop".into()),
-            window_title: Some("Cap Camera".into()),
+            window_title: Some(branded!("Camera").into()),
             ..Default::default()
         };
         assert!(bundle_first.matches(Some("com.cap.desktop"), None, Some("Wrong")));
@@ -4263,7 +4263,7 @@ mod tests {
             absent
                 .excluded_windows
                 .iter()
-                .any(|e| e.window_title.as_deref() == Some("Cap Camera"))
+                .any(|e| e.window_title.as_deref() == Some(branded!("Camera")))
         );
 
         let mut general = Map::new();
